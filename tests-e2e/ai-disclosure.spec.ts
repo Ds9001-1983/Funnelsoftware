@@ -41,7 +41,7 @@ for (const width of [1440, 390]) {
     await page.getByLabel("Funnel-Name (optional)").fill("Nur lokal verwenden");
     await notice.screenshot({ path: info.outputPath("ai-transfer-notice.png") });
     await page.getByTestId("button-generate-ai").click();
-    await expect(page.getByText("Synthetischer Anbieterfehler")).toBeVisible();
+    await expect(page.getByText("Synthetischer Anbieterfehler", { exact: true })).toBeVisible();
     expect(state.writes).toEqual([{ path: "/api/ai/generate-funnel", data: { description: "Ein allgemeines Kursangebot für Unternehmen", audience: "Unternehmen", pageCount: 5 } }]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(state.errors).toEqual([]);
