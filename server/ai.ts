@@ -38,9 +38,12 @@ function assertSafeBaseUrl(baseUrl: string) {
     throw new AiError("AI_PROVIDER_ERROR", "Ungültige Base-URL.");
   }
   if (u.protocol !== "https:") throw new AiError("AI_PROVIDER_ERROR", "Base-URL muss https sein.");
-  const host = u.hostname;
+  if (u.username || u.password || u.search || u.hash) {
+    throw new AiError("AI_PROVIDER_ERROR", "Base-URL darf keine Zugangsdaten, Abfrageparameter oder Fragmente enthalten.");
+  }
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
   if (
-    host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" ||
+    host === "localhost" || host.endsWith(".localhost") || host === "[::1]" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" ||
     /^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) ||
     /^172\.(1[6-9]|2\d|3[01])\./.test(host)
   ) {
@@ -52,7 +55,7 @@ async function fetchWithTimeout(url: string, opts: RequestInit, timeoutMs: numbe
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...opts, signal: ctrl.signal });
+    return await fetch(url, { ...opts, signal: ctrl.signal, redirect: "error" });
   } catch (e: any) {
     if (e?.name === "AbortError") throw new AiError("AI_PROVIDER_ERROR", "Zeitüberschreitung beim KI-Anbieter.");
     throw new AiError("AI_PROVIDER_ERROR", "KI-Anbieter nicht erreichbar.");
@@ -65,6 +68,15 @@ function mapHttpError(status: number): AiError {
   if (status === 401 || status === 403) return new AiError("AI_KEY_INVALID", "Der API-Key wurde vom Anbieter abgelehnt.");
   if (status === 402 || status === 429) return new AiError("AI_PROVIDER_QUOTA", "Kontingent/Rate-Limit deines KI-Anbieters erreicht.");
   return new AiError("AI_PROVIDER_ERROR", `KI-Anbieter antwortete mit einem Fehler (HTTP ${status}).`);
+}
+
+async function providerJson(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    // JSON parser messages can contain provider response content.
+    throw new AiError("AI_PROVIDER_ERROR", "Ungültige Antwort des KI-Anbieters.");
+  }
 }
 
 async function callAnthropic(cred: DecryptedCredential, system: string, user: string, maxTokens: number, timeoutMs: number): Promise<string> {
@@ -87,13 +99,14 @@ async function callAnthropic(cred: DecryptedCredential, system: string, user: st
     timeoutMs,
   );
   if (!res.ok) throw mapHttpError(res.status);
-  const data: any = await res.json();
+  const data: any = await providerJson(res);
   return Array.isArray(data?.content) ? data.content.map((c: any) => c?.text || "").join("") : "";
 }
 
 async function callOpenAiCompatible(cred: DecryptedCredential, system: string, user: string, maxTokens: number, timeoutMs: number): Promise<string> {
   let base = "https://api.openai.com/v1";
-  if (cred.provider === "openai-compatible" && cred.baseUrl) {
+  if (cred.provider === "openai-compatible") {
+    if (!cred.baseUrl) throw new AiError("AI_PROVIDER_ERROR", "Für diesen Anbieter fehlt die Base-URL.");
     assertSafeBaseUrl(cred.baseUrl);
     base = cred.baseUrl.replace(/\/+$/, "");
   }
@@ -113,12 +126,13 @@ async function callOpenAiCompatible(cred: DecryptedCredential, system: string, u
           { role: "user", content: user },
         ],
         response_format: { type: "json_object" },
+        ...(cred.provider === "openai" ? { store: false } : {}),
       }),
     },
     timeoutMs,
   );
   if (!res.ok) throw mapHttpError(res.status);
-  const data: any = await res.json();
+  const data: any = await providerJson(res);
   return data?.choices?.[0]?.message?.content || "";
 }
 

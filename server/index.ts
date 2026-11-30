@@ -8,6 +8,7 @@ import rateLimit from "express-rate-limit";
 import { doubleCsrf } from "csrf-csrf";
 import cookieParser from "cookie-parser";
 import * as Sentry from "@sentry/node";
+import { privateSentryOptions, serverErrorReport } from "./error-reporting";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
@@ -46,11 +47,7 @@ validateEnv();
 // Nur aktiv, wenn SENTRY_DSN gesetzt ist — lokal/dev bleibt alles still.
 const sentryEnabled = !!process.env.SENTRY_DSN;
 if (sentryEnabled) {
-  Sentry.init({
-    dsn: process.env.SENTRY_DSN,
-    environment: process.env.NODE_ENV || "development",
-    tracesSampleRate: 0,
-  });
+  Sentry.init(privateSentryOptions(process.env.SENTRY_DSN!));
 }
 
 const app = express();
@@ -275,7 +272,7 @@ app.get("/api/health", async (_req, res) => {
     // Stack Traces nur intern loggen, nie an Client senden
     console.error("Internal Server Error:", err);
     if (sentryEnabled && status >= 500) {
-      Sentry.captureException(err);
+      Sentry.captureEvent(serverErrorReport("http-handler"));
     }
 
     if (res.headersSent) {
@@ -353,7 +350,7 @@ app.get("/api/health", async (_req, res) => {
   process.on("unhandledRejection", (reason) => {
     console.error("Unhandled Rejection:", reason);
     if (sentryEnabled) {
-      Sentry.captureException(reason instanceof Error ? reason : new Error(String(reason)));
+      Sentry.captureEvent(serverErrorReport("unhandled-rejection"));
     }
   });
 })().catch(async () => {
