@@ -1,0 +1,84 @@
+/**
+ * Neuigkeiten für Kunden: speist die Zeile „Zuletzt aktualisiert am …“ auf der
+ * Startseite und die öffentliche Seite /neuigkeiten.
+ *
+ * Pflege: Bei jedem Release mit einer für Kunden sichtbaren Verbesserung oben
+ * einen Eintrag ergänzen (neueste zuerst). Reine Technik-, Betriebs- oder
+ * Rechtstextänderungen gehören nicht hierher. Das Datum ist der Tag, an dem die
+ * Änderung live ging (Format JJJJ-MM-TT). Nur ankündigen, was live ist.
+ */
+export interface ChangelogEntry {
+  /** Tag der Veröffentlichung, JJJJ-MM-TT. */
+  date: string;
+  /** Kurzer Titel, erscheint auch in der Startseiten-Zeile hinter „Neu:“. */
+  title: string;
+  /** Ein bis zwei Sätze, was Kunden davon haben. */
+  text: string;
+}
+
+export const changelog: readonly ChangelogEntry[] = [
+  {
+    date: "2026-11-30",
+    title: "Startcheckliste im Dashboard",
+    text: "Fünf Schritte vom ersten Funnel bis zur ersten Anfrage: Vorlage wählen, Inhalte anpassen, Funnel testen, veröffentlichen und die erste Anfrage ansehen. Die Checkliste zeigt für jeden Funnel einzeln, was noch fehlt.",
+  },
+  {
+    date: "2026-11-26",
+    title: "Bewerberboard per Tastatur und Mail-Vorschau",
+    text: "Bewerbungen lassen sich jetzt auch per Tastatur zwischen den Spalten verschieben. Bewerbermails prüfst du vor dem Speichern mit Beispieldaten.",
+  },
+  {
+    date: "2026-10-29",
+    title: "Prüfung vor dem Veröffentlichen",
+    text: "Bevor ein Funnel live geht, prüft Trichterwerk, ob Impressum und Datenschutzerklärung verlinkt sind.",
+  },
+  {
+    date: "2026-10-28",
+    title: "Aufbewahrungsfristen selbst festlegen",
+    text: "Für Leads, Statistiken und gelöschte Funnels legst du eigene Fristen fest. Vor dem Aktivieren zeigt eine Vorschau, was betroffen wäre.",
+  },
+  {
+    date: "2026-10-09",
+    title: "Einwilligungen je Funnel",
+    text: "Einwilligungen deiner Besucher gelten jetzt für jeden Funnel einzeln und lassen sich jederzeit widerrufen. Externe Videos und Kalender laden erst, wenn Besucher sie aktivieren.",
+  },
+  {
+    date: "2026-10-01",
+    title: "Eigene Seitenvorlagen, Mediathek und persönliche Ansprache",
+    text: "Speichere eigene Seiten als Vorlage und verwalte deine Bilder in einer privaten Mediathek. Texte können Antworten des Besuchers und Kampagnenwerte aufgreifen.",
+  },
+  {
+    date: "2026-09-30",
+    title: "Markenstile und Besucherregeln",
+    text: "Speichere Farben, Schriften, Abstände und Button-Stile als eigenen Markenstil und nutze ihn in jedem Funnel. Mit Besucherregeln (UND/ODER) führst du Besucher je nach Antwort auf unterschiedliche Seiten.",
+  },
+  {
+    date: "2026-09-29",
+    title: "Abschnitte, responsive Layouts und Versionen",
+    text: "Seiten bestehen jetzt aus Abschnitten mit eigenem Layout für Handy, Tablet und Desktop. Änderungen landen zuerst im Entwurf, gespeicherte Versionen lassen sich wiederherstellen.",
+  },
+  {
+    date: "2026-09-28",
+    title: "Bewerbermails, Kanban-Boards und Kundenbereiche",
+    text: "Bewerbungen landen auf einem Board mit eigenen Spalten. Bewerber erhalten auf Wunsch eine Eingangsbestätigung, ein Statuswechsel kann Einladung oder Absage auslösen. Agenturen geben ihren Kunden in getrennten Kundenbereichen Zugriff auf ausgewählte Boards.",
+  },
+  {
+    date: "2026-09-08",
+    title: "Problem direkt aus der App melden",
+    text: "Ein Klick auf „Problem melden“ schickt uns Beschreibung und Screenshot. So können wir Fehler schneller beheben.",
+  },
+];
+
+export const latestChangelogEntry: ChangelogEntry = changelog[0];
+
+const DATE_FORMAT = new Intl.DateTimeFormat("de-DE", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** „2026-11-30“ → „30. November 2026“ (unabhängig von der Zeitzone des Geräts). */
+export function formatChangelogDate(isoDate: string): string {
+  return DATE_FORMAT.format(new Date(`${isoDate}T00:00:00Z`));
+}

@@ -43,7 +43,8 @@ import { useEffect } from "react";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { CONTACT_EMAIL } from "@/components/marketing/constants";
-import { comparisonLinks, faqPageJsonLd, TEMPLATE_GALLERY_PATH } from "@shared/seo-links";
+import { comparisonLinks, faqPageJsonLd, neuigkeitenPage, TEMPLATE_GALLERY_PATH } from "@shared/seo-links";
+import { formatChangelogDate, latestChangelogEntry } from "@shared/changelog";
 import { recruitingCapabilities, recruitingFaqs } from "@shared/recruiting-content";
 import { trackPlatformEvent } from "@/lib/platform-tracker";
 
@@ -393,10 +394,28 @@ export default function Landing() {
         />
 
         <div className="container mx-auto text-center max-w-4xl relative">
-          <Badge variant="secondary" className="mb-6 max-w-full whitespace-normal">
-            <Sparkles className="h-3 w-3 mr-1" />
-            Entwickelt in Deutschland · Anwendung und Datenbank in der EU
-          </Badge>
+          {/* „Zuletzt aktualisiert“: zeigt, dass aktiv entwickelt wird. Datum und
+              Titel aus shared/changelog.ts, Pflege bei jedem sichtbaren Release. */}
+          <Link
+            href={neuigkeitenPage.path}
+            className="group mb-6 inline-flex max-w-full items-center gap-2 rounded-full border bg-background/70 px-4 py-1.5 text-sm shadow-sm backdrop-blur transition-colors hover:border-primary/40"
+            data-testid="link-latest-update"
+          >
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
+            <span className="text-left">
+              <span className="font-medium">
+                Zuletzt aktualisiert am{" "}
+                <time dateTime={latestChangelogEntry.date}>
+                  {formatChangelogDate(latestChangelogEntry.date)}
+                </time>
+              </span>
+              <span className="text-muted-foreground"> · Neu: {latestChangelogEntry.title}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.05]">
             {/* Kicker im H1: trägt das Haupt-Keyword, ohne die Hero-Zeile zu verwässern. */}
             <span className="block text-lg md:text-2xl font-semibold text-muted-foreground tracking-normal mb-4">

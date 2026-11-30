@@ -51,6 +51,7 @@ const FunnelBuilderGuide = lazy(() => import("@/pages/funnel-builder"));
 const Vorlagen = lazy(() => import("@/pages/vorlagen"));
 const AudienceFunnel = lazy(() => import("@/pages/audience-funnel"));
 const Partner = lazy(() => import("@/pages/partner"));
+const Neuigkeiten = lazy(() => import("@/pages/neuigkeiten"));
 // Melde-Widget: lazy, damit weder der Dialog noch die Screenshot-Bibliothek
 // (wird ihrerseits erst beim Klick geladen) im Haupt-Bundle landen.
 const BugReportWidget = lazy(() => import("@/components/support/BugReportWidget"));
@@ -193,6 +194,12 @@ function Router() {
           <Partner />
         </Suspense>
       </Route>
+      {/* Neuigkeiten (öffentlich): Inhalt aus shared/changelog.ts */}
+      <Route path="/neuigkeiten">
+        <Suspense fallback={<PageLoader />}>
+          <Neuigkeiten />
+        </Suspense>
+      </Route>
 
       {/* Admin (geschützt, ohne Sidebar) */}
       <Route path="/admin">
@@ -294,6 +301,7 @@ function isPublicRoute(location: string, isAuthenticated: boolean): boolean {
     "/nutzungsbedingungen",
     "/funnel-builder",
     "/partner",
+    "/neuigkeiten",
   ];
   if (publicExact.includes(location)) return true;
   // Zielgruppen-/Branchen-Seiten aus der Registry (z. B. /recruiting-funnel)
