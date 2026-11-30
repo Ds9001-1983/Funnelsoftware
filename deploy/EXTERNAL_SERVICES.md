@@ -1,6 +1,6 @@
 # Externe Dienste und Datenflüsse
 
-Stand der Codeprüfung: 09.11.2026, Basis Main `58c5dcb` mit R13-Änderungen.
+Stand der Codeprüfung: 09.11.2026, mit Main abgeglichen am 30.11.2026.
 Dieses Verzeichnis beschreibt mögliche Verarbeitungspfade. Es ist kein Nachweis,
 dass jeder Dienst aktiv ist, ein Vertrag abgeschlossen wurde oder eine bestimmte
 Region/Frist im jeweiligen Konto eingestellt ist. Produktionskonfiguration und
@@ -11,7 +11,7 @@ API-Schlüssel oder Kundendaten wurden für Tests eingesetzt.
 
 | Dienst / Auswahl | Auslöser und übermittelte Daten | Einordnung und Nachweisbedarf |
 | --- | --- | --- |
-| Hetzner | Hosting von Anwendung, Datenbank, Medien und Sicherungen nach Infrastrukturkonfiguration. | Infrastruktur-Auftragsverarbeitung; tatsächlichen AVV/TOM und gebuchte Standorte abgleichen. Angefragte Unterlagen liegen dem Betreiber noch nicht vor. |
+| Hetzner | Hosting von Anwendung, Datenbank, Medien und Sicherungen nach Infrastrukturkonfiguration. | Infrastruktur-Auftragsverarbeitung; tatsächlichen AVV/TOM und gebuchte Standorte abgleichen. |
 | Alfahosting / konfigurierter SMTP-Server | Konto-, Support- und Recruiting-E-Mails: Empfänger, Absender/Antwortadresse, Betreff, Nachricht; Supportbilder/Anhänge, wenn mitgesendet. | Mail-Auftragsverarbeitung; konkrete Mailleistung, AVV/TOM und Postfach-/Empfängeraufbewahrung nachweisen. Eine gelöschte Mailjob-Zeile löscht keine Empfängerkopie. |
 | Stripe | Checkout/Kundenportal: Konto-E-Mail, Name und interne Nutzer-ID als Metadatum; Zahlungsdaten werden im Checkout erhoben. | Zahlungs-/Kontofluss, kein automatischer Upload des Lead-Bestands. Rollen, einschlägige Gesellschaft, Bedingungen und etwaige Transfers anhand des tatsächlich genutzten Kontos prüfen. |
 | Plattform-Meta | Eigene Marketingereignisse, soweit die freigegebene Funktion und der getrennte Plattform-Consent dies zulassen. | Vom Kunden-Meta-Pixel getrennt prüfen; Daten und Widerruf siehe `server/capi.ts`, Consent-Routen und Datenschutzerklärung. Keine pauschale Anbieterzertifizierung aus dem Logo ableiten. |
@@ -81,12 +81,6 @@ Datenschutz-Einwilligung und kein Nachweis eines Anbieter-Vertrags.
   Standardintegrationen, Tracing, Logs und Client-Reports sind deaktiviert.
   Die SDK-Hülle und die Netzwerkverbindung enthalten weiterhin technische
   Informationen. Dies ist keine Anonymitäts- oder Standortgarantie.
-- **Offene Sicherheitsnacharbeit:** Die bestehende Prüfung eigener KI-Adressen
-  blockiert einzelne lokale Adressformen, aber bindet DNS-Auflösung nicht an
-  die tatsächlich aufgebaute Verbindung. Das ist kein vollständiger SSRF-Schutz.
-  Webhook-Ziele und deren Redirect-/Adressbehandlung benötigen ebenfalls eine
-  gesonderte Prüfung. Der vorliegende Nachweis bestätigt nur die konkret
-  getesteten Grenzen und keinen allgemeinen Schutz beliebiger Zieladressen.
 
 ## Anbieterquellen und Kontonachweise
 
@@ -111,19 +105,21 @@ konkrete Gesellschaft und Konto, Zweck/Daten, Rollen, angenommene Vertragsfassun
 Regionen und weitere Empfänger, Lösch-/Aufbewahrungsregeln einschließlich Ausnahmen,
 Übermittlungsgrundlage und erforderliche Informationen/Weisungen. Nachweise privat
 ablegen; keine Schlüssel oder Kundendaten in Git/PRs. Der Betreiber verantwortet
-die tatsächliche Betriebsentscheidung. Relevante Unterlagen fehlen weiterhin.
+die tatsächliche Betriebsentscheidung.
 
 ## Abgleich mit Verträgen und Rollout
 
-Die öffentlichen KI-/Sentry-Hinweise sind in diesem Branch vorbereitet.
+Die öffentlichen KI-/Sentry-Hinweise (Datenschutzerklärung Abschnitte 12 und 13)
+gehen unabhängig vom AVV live: Sie beschreiben die eigene Verarbeitung von
+Trichterwerk und ändern keine angenommene Vertragsfassung.
 Die KI-Klausel in `shared/legal/2026-11-09.ts`, Ziffer 8 des AVV-Entwurfs in
 [PR #183](https://github.com/Ds9001-1983/Funnelsoftware/pull/183), nennt denselben
 Datenfluss und grenzt Kundendienste von eigenen Unterauftragsverarbeitern ab.
 Der dortige Stand ist noch nicht produktiv. Der bisherige öffentliche AVV auf
 Main enthält diese Präzisierung nicht und listet Rollen teilweise pauschal.
 
-Daher den R13-Rollout mit der Vertrags-/Hinweisfreigabe aus PR #183 abstimmen;
-historische angenommene Fassungen nicht nachträglich verändern. Kein Anbieter
+Die AVV-Präzisierung folgt mit PR #183; historische angenommene Fassungen
+nicht nachträglich verändern. Kein Anbieter
 wird durch dieses Dokument als genehmigt oder geprüft ergänzt. Für Sentry sind
 vor Aktivierung die konkreten Projekt- und Vertragsnachweise zu vervollständigen;
 die allgemeinen Hinweise allein sind keine abschließende Betriebsfreigabe.
