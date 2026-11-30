@@ -1,4 +1,5 @@
 import { aiFunnelOutputSchema, type AiFunnelOutput, type GenerateFunnelInput } from "@shared/schema";
+import { safeFetch, UnsafeTargetError } from "./safe-fetch";
 
 // KI-Funnel-Generierung über den vom Kunden hinterlegten Provider (BYOK).
 // Native fetch (Node 18+), keine SDK-Dependency.
@@ -51,12 +52,26 @@ function assertSafeBaseUrl(baseUrl: string) {
   }
 }
 
-async function fetchWithTimeout(url: string, opts: RequestInit, timeoutMs: number): Promise<Response> {
+/**
+ * Feste Anbieter (Anthropic, OpenAI) laufen über fetch. Eigene Endpunkte
+ * (`customTarget`) laufen über safeFetch: Verbindung nur zu öffentlichen
+ * Adressen, geprüft beim tatsächlichen DNS-Lookup, ohne Weiterleitungen.
+ */
+async function fetchWithTimeout(
+  url: string,
+  opts: { method: "POST"; headers: Record<string, string>; body: string },
+  timeoutMs: number,
+  customTarget = false,
+): Promise<Response> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
+    if (customTarget) return await safeFetch(url, { ...opts, signal: ctrl.signal });
     return await fetch(url, { ...opts, signal: ctrl.signal, redirect: "error" });
   } catch (e: any) {
+    if (e instanceof UnsafeTargetError) {
+      throw new AiError("AI_PROVIDER_ERROR", "Base-URL darf nicht auf ein internes Netz zeigen.");
+    }
     if (e?.name === "AbortError") throw new AiError("AI_PROVIDER_ERROR", "Zeitüberschreitung beim KI-Anbieter.");
     throw new AiError("AI_PROVIDER_ERROR", "KI-Anbieter nicht erreichbar.");
   } finally {
@@ -130,6 +145,7 @@ async function callOpenAiCompatible(cred: DecryptedCredential, system: string, u
       }),
     },
     timeoutMs,
+    cred.provider === "openai-compatible",
   );
   if (!res.ok) throw mapHttpError(res.status);
   const data: any = await providerJson(res);

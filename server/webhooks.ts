@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { safeFetch, UnsafeTargetError } from "./safe-fetch";
 
 
 interface WebhookPayload {
@@ -55,20 +56,36 @@ export async function sendWebhook(url: string, payload: WebhookPayload, secret?:
       headers["X-Trichterwerk-Signature"] = `sha256=${signature}`;
     }
 
-    const response = await fetch(url, {
+    // safeFetch: nur öffentliche Ziele, geprüft beim tatsächlichen DNS-Lookup,
+    // keine Weiterleitungen (SSRF-Schutz, der Webhook feuert serverseitig).
+    const response = await safeFetch(url, {
       method: "POST",
       headers,
       body,
       signal: controller.signal,
-    });
-
-    clearTimeout(timeout);
+      maxResponseBytes: 64 * 1024,
+    }).finally(() => clearTimeout(timeout));
 
     if (!response.ok) {
-      console.warn(`Webhook delivery failed: ${url} → ${response.status} ${response.statusText}`);
+      console.warn(`Webhook delivery failed: ${webhookHost(url)} → HTTP ${response.status}`);
     }
   } catch (error) {
-    console.warn(`Webhook delivery error: ${url} →`, error instanceof Error ? error.message : error);
+    const reason = error instanceof UnsafeTargetError
+      ? "Ziel nicht erlaubt"
+      : error instanceof Error && error.name === "AbortError" ? "Zeitüberschreitung" : "nicht erreichbar";
+    console.warn(`Webhook delivery error: ${webhookHost(url)} → ${reason}`);
+  }
+}
+
+/**
+ * Nur der Host gehört ins Log: Webhook-Pfade enthalten oft geheime Token
+ * (z. B. Zapier, Make, n8n), Fehlermeldungen können Antwortinhalte tragen.
+ */
+function webhookHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "ungültige URL";
   }
 }
 
