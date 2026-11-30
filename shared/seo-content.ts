@@ -16,11 +16,13 @@ import {
   breadcrumbJsonLd,
   faqPageJsonLd,
   funnelBuilderPage,
+  neuigkeitenPage,
   partnerPage,
   vergleichIndexPage,
   type SeoFaq,
   type SeoStaticPage,
 } from "./seo-links";
+import { changelog, formatChangelogDate } from "./changelog";
 import { templateSeoPages } from "./template-meta";
 import { funnelBuilderFaqs, partnerFaqs } from "./seo-faqs";
 import { recruitingCapabilities, recruitingFaqs } from "./recruiting-content";
@@ -901,6 +903,13 @@ export const seoStaticPages: SeoStaticPage[] = [
     ...partnerPage,
     jsonLd: { "@context": "https://schema.org", ...faqPageJsonLd(partnerFaqs) },
     bodyHtml: renderSimplePageHtml(partnerPage.metaTitle, [], partnerFaqs),
+  },
+  {
+    ...neuigkeitenPage,
+    bodyHtml: renderSimplePageHtml(
+      neuigkeitenPage.metaTitle,
+      changelog.map((e) => `${formatChangelogDate(e.date)}: ${e.title}. ${e.text}`),
+    ),
   },
   ...Object.values(comparisonPages).map((c) => ({
     path: `/vergleich/${c.slug}`,

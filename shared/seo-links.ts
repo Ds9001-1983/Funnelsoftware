@@ -61,6 +61,14 @@ export const partnerPage: SeoStaticPage = {
     "Empfiehl Trichterwerk und verdiene 25 % wiederkehrende Provision auf jede Pro-Zahlung — dauerhaft, ohne Deckelung. Ideal für Agenturen, Coaches und Creator.",
 };
 
+/** Neuigkeiten-Seite: was sich zuletzt geändert hat (Inhalt aus shared/changelog.ts). */
+export const neuigkeitenPage: SeoStaticPage = {
+  path: "/neuigkeiten",
+  metaTitle: "Neuigkeiten: Was sich bei Trichterwerk getan hat",
+  metaDescription:
+    "Trichterwerk wird laufend weiterentwickelt. Hier siehst du, welche Funktionen zuletzt dazugekommen sind, mit Datum und kurzer Erklärung.",
+};
+
 export const comparisonLinks = [
   { path: "/vergleich/typeform-alternative", competitor: "Typeform" },
   { path: "/vergleich/perspective-alternative", competitor: "Perspective" },
@@ -143,6 +151,7 @@ export const marketingRoutePatterns: string[] = [
   vergleichIndexPage.path,
   "/vergleich/:slug",
   partnerPage.path,
+  neuigkeitenPage.path,
   ...audiencePages.map((p) => p.path),
   TEMPLATE_GALLERY_PATH,
   `${TEMPLATE_GALLERY_PATH}/:slug`,
