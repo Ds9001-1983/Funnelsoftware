@@ -34,7 +34,7 @@ export default function Neuigkeiten() {
             <Sparkles className="h-3 w-3 mr-1" />
             Neuigkeiten
           </Badge>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-6 leading-tight">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-6 leading-tight text-balance">
             Was sich bei Trichterwerk getan hat
           </h1>
           <p className="text-lg text-muted-foreground leading-relaxed">

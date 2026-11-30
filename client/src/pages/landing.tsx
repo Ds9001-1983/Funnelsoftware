@@ -398,21 +398,23 @@ export default function Landing() {
               Titel aus shared/changelog.ts, Pflege bei jedem sichtbaren Release. */}
           <Link
             href={neuigkeitenPage.path}
-            className="group mb-6 inline-flex max-w-full items-center gap-2 rounded-full border bg-background/70 px-4 py-1.5 text-sm shadow-sm backdrop-blur transition-colors hover:border-primary/40"
+            className="group mb-6 inline-flex max-w-full items-center gap-2 rounded-full border bg-background/70 px-3 py-1.5 text-xs shadow-sm backdrop-blur transition-colors hover:border-primary/40 sm:px-4 sm:text-sm"
             data-testid="link-latest-update"
           >
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
+            {/* Handy: Datum in Zeile 1 (ohne Umbruch im Datum), „Neu: …“ in Zeile 2. */}
             <span className="text-left">
               <span className="font-medium">
                 Zuletzt aktualisiert am{" "}
-                <time dateTime={latestChangelogEntry.date}>
+                <time dateTime={latestChangelogEntry.date} className="whitespace-nowrap">
                   {formatChangelogDate(latestChangelogEntry.date)}
                 </time>
               </span>
-              <span className="text-muted-foreground"> · Neu: {latestChangelogEntry.title}</span>
+              <span className="hidden sm:inline text-muted-foreground"> · </span>
+              <span className="block sm:inline text-muted-foreground">Neu: {latestChangelogEntry.title}</span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </Link>
@@ -422,16 +424,19 @@ export default function Landing() {
               Der Funnel-Builder aus Deutschland
             </span>
             Funnels, die{" "}
-            <span className="relative inline-block">
-              <span className="relative z-10 bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
-                verkaufen
+            {/* nowrap: Der Punkt darf am Handy nicht allein in die nächste Zeile rutschen. */}
+            <span className="whitespace-nowrap">
+              <span className="relative inline-block">
+                <span className="relative z-10 bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
+                  verkaufen
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-1 h-3 bg-primary/15 -z-0 rounded"
+                />
               </span>
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-1 h-3 bg-primary/15 -z-0 rounded"
-              />
-            </span>
-            .
+              .
+            </span>{" "}
             <br className="hidden md:block" />
             Ohne Code. Ohne Agentur.
           </h1>
