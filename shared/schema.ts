@@ -1116,7 +1116,12 @@ export const aiCredentialInputSchema = z
     // Nur für openai-compatible (Groq/Together/OpenRouter/self-hosted). Muss https sein.
     baseUrl: z.string().url().max(300).refine((v) => v.startsWith("https://"), {
       message: "Base-URL muss mit https:// beginnen",
-    }).optional().nullable(),
+    }).refine((v) => {
+      try {
+        const url = new URL(v);
+        return !url.username && !url.password && !url.search && !url.hash;
+      } catch { return false; }
+    }, { message: "Base-URL darf keine Zugangsdaten, Abfrageparameter oder Fragmente enthalten" }).optional().nullable(),
   })
   .refine((d) => d.provider !== "openai-compatible" || !!d.baseUrl, {
     message: "Base-URL ist für OpenAI-kompatible Anbieter erforderlich.",

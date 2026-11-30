@@ -2188,7 +2188,7 @@ export async function registerRoutes(
       return res.status(status).json({ error: e.message, code: e.code });
     }
     // z. B. Entschlüsselungsfehler → Key ist beschädigt/nicht lesbar.
-    console.error("AI route error:", e);
+    console.error("AI route error: credential or provider processing failed");
     return res.status(400).json({
       error: "Der hinterlegte KI-Key konnte nicht gelesen werden. Bitte neu hinterlegen.",
       code: "AI_KEY_CORRUPTED",
