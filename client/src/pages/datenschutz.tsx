@@ -5,6 +5,7 @@ import { usePageMeta } from "@/hooks/use-document-title";
 import { ArrowLeft, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { aiTransferSummary, aiInputGuidance, aiStorageSummary, aiTestSummary } from "@shared/ai-disclosure";
 
 export default function Datenschutz() {
   usePageMeta({
@@ -448,10 +449,88 @@ export default function Datenschutz() {
               </p>
             </section>
 
-            {/* 12. Ihre Rechte */}
+            <section id="ki" className="mb-8 scroll-mt-24">
+              <h2 className="text-xl font-semibold text-slate-800 mb-4">12. Optionale KI-Funnel-Erstellung</h2>
+              <div className="text-slate-600 text-sm leading-relaxed space-y-4">
+                <p>
+                  Sie können im Kundenkonto einen eigenen API-Schlüssel für Anthropic (Claude API),
+                  OpenAI (API) oder einen selbst gewählten kompatiblen Anbieter hinterlegen.
+                  Die Nutzung ist optional. Trichterwerk leitet die von Ihnen ausgelösten Anfragen
+                  über seinen Server an diesen Anbieter weiter. {aiTransferSummary}
+                </p>
+                <p>{aiTestSummary}</p>
+                <p>
+                  Der Anbieter erhält außerdem Modellangaben, Ihren API-Schlüssel zur Authentifizierung
+                  und technische Verbindungsdaten unseres Servers. Der Funnel-Name und der
+                  gespeicherte Lead-Bestand werden nicht automatisch Bestandteil der KI-Anfrage.
+                  Eine automatische Bewertung oder Ablehnung von Bewerbern ist nicht Funktion
+                  dieses Generators.
+                </p>
+                <p>
+                  Der API-Schlüssel wird serverseitig verschlüsselt gespeichert und für Anfragen
+                  entschlüsselt. Im Kundenkonto werden nur seine letzten vier Zeichen angezeigt.
+                  Über „Entfernen“ löschen Sie die gespeicherte Verbindung. {aiStorageSummary}
+                  Für gespeicherte Funnels und Sicherungen gelten die jeweiligen Lösch- und
+                  Aufbewahrungsverfahren der Plattform.
+                </p>
+                <p>
+                  Die Bereitstellung der angeforderten Funktion erfolgt auf Grundlage von
+                  Art. 6 Abs. 1 lit. b DSGVO. Soweit Sie personenbezogene Daten Dritter eingeben,
+                  sind zusätzlich Ihre Rechtsgrundlage, Weisung und die erforderlichen Vereinbarungen
+                  zu beachten. Ein eigener API-Schlüssel ersetzt keine Prüfung der Rollen,
+                  Verträge und Übermittlungsvoraussetzungen; Trichterwerk bleibt für seine
+                  eigene Verarbeitung verantwortlich. {aiInputGuidance}
+                </p>
+                <p>
+                  Verarbeitungsorte, Speicherung und weitere Nutzung beim KI-Anbieter hängen
+                  vom gewählten Dienst, Modell, Konto und Vertrag ab. Verarbeitung außerhalb
+                  des EWR ist möglich. Trichterwerk sagt weder ausschließliche EU-Verarbeitung
+                  noch sofortige Löschung beim Anbieter zu. Für die direkte OpenAI-Anbindung
+                  fordern wir keine Speicherung der Chat-Ausgabe an; dies schließt andere
+                  Aufbewahrungen, etwa zur Missbrauchserkennung, nicht aus.
+                </p>
+                <p>
+                  Anbieterinformationen: <a className="underline" href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI API-Datenverarbeitung</a>{" "}
+                  und <a className="underline" href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener noreferrer">Anthropic API-Speicherung</a>.
+                  Bei eigenen Endpunkten gelten die Informationen des tatsächlich ausgewählten
+                  Betreibers; API-Kompatibilität bedeutet keine Verarbeitung durch OpenAI.
+                </p>
+              </div>
+            </section>
+
+            <section id="server-fehler" className="mb-8 scroll-mt-24">
+              <h2 className="text-xl font-semibold text-slate-800 mb-4">13. Optionale Server-Fehlerüberwachung</h2>
+              <div className="text-slate-600 text-sm leading-relaxed space-y-4">
+                <p>
+                  Die Serveranwendung unterstützt eine gesondert konfigurierbare Fehlerüberwachung
+                  mit Sentry (Functional Software, Inc.). Ohne diese Konfiguration erfolgt keine
+                  Sentry-Meldung. Bei Aktivierung übermittelt die Anwendung ausschließlich feste
+                  Fehlerkategorien für Serverfehler und unbehandelte Hintergrundfehler. Vor der
+                  Übermittlung werden Fehlermeldungstexte, Stacktraces, Anfrageinhalte, Cookies,
+                  Nutzerangaben und Verlaufsdaten aus dem Ereignis entfernt. Automatische
+                  SDK-Integrationen, Performance-Tracing und Sentry-Logs sind deaktiviert.
+                </p>
+                <p>
+                  Beim Dienst fallen zusätzlich technische Übermittlungsdaten an, etwa der
+                  Empfangszeitpunkt und die IP-Adresse unseres Servers. Zweck ist die Erkennung
+                  von Betriebsstörungen; soweit personenbezogene Daten betroffen sind, stützt
+                  sich dies auf unser berechtigtes Interesse an einem zuverlässigen Betrieb
+                  nach Art. 6 Abs. 1 lit. f DSGVO. Projektregion, Fristen und vertragliche
+                  Übermittlungsgarantien sind vor einer Aktivierung festzulegen. Eine
+                  ausschließlich europäische Verarbeitung wird dadurch nicht zugesagt.
+                </p>
+                <p>
+                  Weitere Angaben: <a className="underline" href="https://sentry.io/privacy/" target="_blank" rel="noopener noreferrer">Sentry-Datenschutzhinweise</a>.
+                  Diese technische Überwachung ist von den freiwillig abgesendeten
+                  Supportmeldungen in Abschnitt 11 getrennt.
+                </p>
+              </div>
+            </section>
+
+            {/* 14. Ihre Rechte */}
             <section className="mb-8">
               <h2 className="text-xl font-semibold text-slate-800 mb-4">
-                12. Ihre Rechte
+                14. Ihre Rechte
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed mb-4">
                 Sie haben jederzeit das Recht:

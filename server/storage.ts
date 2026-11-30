@@ -3,7 +3,7 @@ import { eq, desc, and, sql, gte, lt, inArray, isNull } from "drizzle-orm";
 import { quizTemplateElement } from "@shared/quiz-template";
 import { db } from "./db";
 import { requestAccountErasure, type QueuedAccountErasure } from "./account-files";
-import { accountErasurePending, assertRetentionEditable, committedAccountKeys, committedFunnelKeys, committedRetentionKeys, lockErasureJournal, queueLeadErasure, type QueuedLeadErasure } from "./erasure-journal";
+import { accountErasurePending, assertRetentionEditable, committedFunnelKeys, committedRetentionKeys, lockErasureJournal, queueLeadErasure, type QueuedLeadErasure } from "./erasure-journal";
 import { queueRecruitingEmails } from "./recruiting";
 import { publishedDocument, writeFunnel } from "./funnel-revisions";
 import { publicationLegalErrors } from "@shared/funnel-legal";
@@ -12,7 +12,7 @@ import { documentFromFunnel, type WriteControl } from "@shared/funnel-document";
 import {
   users, funnels, funnelRevisions, leads, templates, analyticsEvents, passwordResetTokens,
   teams, teamMembers, apiKeys, domains, platformVisits, aiCredentials, emailLog,
-  bugReports,
+  bugReports, funnelRecruitingConfigs,
   type User, type InsertUser, type Funnel, type InsertFunnel,
   type Lead, type InsertLead, type AnalyticsEvent, type Template,
   type FunnelPage, type Theme, type ABTest,
@@ -20,6 +20,15 @@ import {
   type Domain, type InsertPlatformVisit, type InsertAiCredential,
   type BugReport, type InsertBugReport, type BugReportStatus,
 } from "@shared/schema";
+
+// Resolve labels at read time so renaming a column never rewrites lead records.
+const leadStageName = sql<string | null>`(
+  SELECT stage->>'name'
+  FROM ${funnelRecruitingConfigs}, jsonb_array_elements(${funnelRecruitingConfigs.stages}) AS stage
+  WHERE ${funnelRecruitingConfigs.funnelId} = ${leads.funnelId}
+    AND stage->>'id' = coalesce(${leads.stageId}, ${leads.status})
+  LIMIT 1
+)`;
 
 type AiCredentialRow = typeof aiCredentials.$inferSelect;
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -129,7 +138,6 @@ export interface IStorage {
   getFunnelByUuid(uuid: string): Promise<Funnel | undefined>;
   getFunnelBySlug(slug: string): Promise<Funnel | undefined>;
   getFunnelBySlugOrUuid(identifier: string): Promise<Funnel | undefined>;
-  getPublishedFunnelsForSitemap(): Promise<{ slug: string | null; uuid: string; updatedAt: Date }[]>;
   isSlugAvailable(slug: string, excludeFunnelId?: number): Promise<boolean>;
   createFunnel(funnel: InsertFunnel, userId: number): Promise<Funnel>;
   updateFunnel(id: number, userId: number, funnel: Partial<Funnel>, control?: WriteControl, expectedUpdatedAt?: string): Promise<Funnel | undefined>;
@@ -473,14 +481,6 @@ export class DatabaseStorage implements IStorage {
     return this.getFunnelByUuid(identifier);
   }
 
-  async getPublishedFunnelsForSitemap(): Promise<{ slug: string | null; uuid: string; updatedAt: Date }[]> {
-    const pending = Array.from(await committedAccountKeys());
-    return db.select({ slug: funnels.slug, uuid: funnels.uuid, updatedAt: funnels.updatedAt })
-      .from(funnels).innerJoin(users, eq(users.id, funnels.userId))
-      .where(and(eq(funnels.status, "published"), isNull(funnels.deletedAt), isNull(users.deletedAt),
-        pending.length ? sql`${users.erasureKey} NOT IN (${sql.join(pending.map(key => sql`${key}`), sql`, `)})` : sql`true`));
-  }
-
   async isSlugAvailable(slug: string, excludeFunnelId?: number): Promise<boolean> {
     const conditions = [eq(funnels.slug, slug), sql`${funnels.deletedAt} IS NULL`];
     if (excludeFunnelId) {
@@ -596,6 +596,7 @@ export class DatabaseStorage implements IStorage {
       .select({
         lead: leads,
         funnelName: funnels.name,
+        stageName: leadStageName,
       })
       .from(leads)
       .leftJoin(funnels, eq(leads.funnelId, funnels.id))
@@ -603,7 +604,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(leads.createdAt));
 
     const pending = await committedRetentionKeys();
-    return result.map(r => ({ ...this.mapLeadToResponse(r.lead, r.funnelName), erasureRequested: pending.has(r.lead.uuid) }));
+    return result.map(r => ({ ...this.mapLeadToResponse(r.lead, r.funnelName), stageName: r.stageName ?? undefined, erasureRequested: pending.has(r.lead.uuid) }));
   }
 
   async getLeadsByFunnel(funnelId: number, userId: number): Promise<Lead[]> {
@@ -611,6 +612,7 @@ export class DatabaseStorage implements IStorage {
       .select({
         lead: leads,
         funnelName: funnels.name,
+        stageName: leadStageName,
       })
       .from(leads)
       .leftJoin(funnels, eq(leads.funnelId, funnels.id))
@@ -618,7 +620,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(leads.createdAt));
 
     const pending = await committedRetentionKeys();
-    return result.map(r => ({ ...this.mapLeadToResponse(r.lead, r.funnelName), erasureRequested: pending.has(r.lead.uuid) }));
+    return result.map(r => ({ ...this.mapLeadToResponse(r.lead, r.funnelName), stageName: r.stageName ?? undefined, erasureRequested: pending.has(r.lead.uuid) }));
   }
 
   async getLead(id: number, userId: number): Promise<Lead | undefined> {
@@ -626,13 +628,14 @@ export class DatabaseStorage implements IStorage {
       .select({
         lead: leads,
         funnelName: funnels.name,
+        stageName: leadStageName,
       })
       .from(leads)
       .leftJoin(funnels, eq(leads.funnelId, funnels.id))
       .where(and(eq(leads.id, id), eq(leads.userId, userId)));
 
     const pending = await committedRetentionKeys();
-    return result ? { ...this.mapLeadToResponse(result.lead, result.funnelName), erasureRequested: pending.has(result.lead.uuid) } : undefined;
+    return result ? { ...this.mapLeadToResponse(result.lead, result.funnelName), stageName: result.stageName ?? undefined, erasureRequested: pending.has(result.lead.uuid) } : undefined;
   }
 
   /**

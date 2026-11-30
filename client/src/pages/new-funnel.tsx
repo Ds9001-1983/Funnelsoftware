@@ -1,7 +1,10 @@
+import { AiTransferNotice } from "@/components/AiTransferNotice";
+import { aiStorageSummary } from "@shared/ai-disclosure";
+import type { AiCredentialStatus } from "@shared/schema";
 import { GLOBALLY_HANDLED_ERROR_CODES } from "@shared/schema";
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
-import { useMutation } from "@tanstack/react-query";
+import { useLocation, useSearch } from "wouter";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Layers,
@@ -120,7 +123,12 @@ function TemplateCard({
 export default function NewFunnel() {
   const [, navigate] = useLocation();
   const [step, setStep] = useState<Step>("template");
+  const search = useSearch();
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  useEffect(() => {
+    const category = new URLSearchParams(search).get("category");
+    setCategoryFilter(category && Object.hasOwn(categoryLabels, category) ? category : "all");
+  }, [search]);
   const [selectedTemplate, setSelectedTemplate] = useState<ClientTemplate | null>(null);
   const [useBlank, setUseBlank] = useState(false);
   const [useAi, setUseAi] = useState(false);
@@ -130,6 +138,10 @@ export default function NewFunnel() {
   const [aiDescription, setAiDescription] = useState("");
   const [aiAudience, setAiAudience] = useState("");
   const [aiPageCount, setAiPageCount] = useState(5);
+  const aiStatus = useQuery<AiCredentialStatus>({
+    queryKey: ["/api/ai/credentials"],
+    enabled: step === "ai",
+  });
   const [previewTemplate, setPreviewTemplate] = useState<ClientTemplate | null>(null);
   const { toast } = useToast();
 
@@ -452,13 +464,23 @@ export default function NewFunnel() {
               </CardContent>
             </Card>
 
+            <AiTransferNotice status={aiStatus.data} />
+            <p className="text-xs text-muted-foreground">{aiStorageSummary}</p>
+            {aiStatus.isError ? (
+              <div className="text-sm space-y-2">
+                <p>Der hinterlegte Anbieter konnte nicht geladen werden.</p>
+                <Button variant="outline" onClick={() => aiStatus.refetch()}>Erneut laden</Button>
+              </div>
+            ) : !aiStatus.isPending && !aiStatus.data?.configured ? (
+              <p className="text-sm">Verbinde zuerst einen Anbieter unter <a href="/settings?tab=ai" className="underline">Einstellungen → KI</a>.</p>
+            ) : null}
             <div className="flex justify-between">
               <Button variant="outline" onClick={handleBack} disabled={aiBusy} data-testid="button-back-ai">
                 Zurück
               </Button>
               <Button
                 onClick={() => aiGenerateMutation.mutate()}
-                disabled={aiDescription.trim().length < 10 || aiBusy}
+                disabled={aiDescription.trim().length < 10 || aiBusy || aiStatus.isFetching || aiStatus.isError || !aiStatus.data?.configured}
                 className="min-w-[170px]"
                 data-testid="button-generate-ai"
               >
