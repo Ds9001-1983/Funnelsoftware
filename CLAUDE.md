@@ -259,6 +259,7 @@ Schema-Änderungen werden in `shared/schema.ts` definiert und mit `npm run db:pu
 4. **Commits**: Verwende aussagekräftige Commit-Messages auf Deutsch oder Englisch.
 5. **Branch-Strategie**: Arbeite auf Feature-Branches, nicht direkt auf `main`.
 6. **Bundle-Optimierung**: Templates nutzen Code-Splitting (Lazy Loading).
+7. **Neuigkeiten pflegen**: Bei jedem Release mit einer für Kunden sichtbaren Verbesserung oben in `shared/changelog.ts` einen Eintrag ergänzen (Datum des Live-Gangs, kurzer Titel, ein bis zwei Sätze). Daraus entstehen „Zuletzt aktualisiert am …“ auf der Startseite und die Seite `/neuigkeiten`. Reine Technik-, Betriebs- oder Rechtstextänderungen bekommen keinen Eintrag.
 
 ## Kontakt
 
