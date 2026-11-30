@@ -1,6 +1,9 @@
 # R09/R16 – Öffentliche Datenschutzangaben und Impressum
 
-Stand: 2. November 2026. Grundlage: `dc656a4` (R12 ist bereits produktiv).
+Stand: 6. November 2026. **Veröffentlicht und technisch live nachgeprüft.**
+Grundlage: `dc656a4` (R12 ist bereits produktiv). PR #199 wurde am 2. November
+zusammengeführt und ausgeliefert; Produktionsrelease:
+`58c5dcb4110451effc781cb56a46b742014e51eb`.
 
 ## Umfang
 
@@ -79,7 +82,48 @@ rechtliche Freigabe von R09/R16 oder des Gesamtangebots.
   sichtbar: Das Ersetzen eines zufälligen Bytes durch `00` änderte bei bereits
   vorhandenem Nullbyte nichts. Der Manipulationstest kippt nun garantiert ein
   Bit; die produktive Verschlüsselung bleibt unverändert.
-- Finale CI und Auslieferung: Ergebnis wird ergänzt.
+- Beide finalen CI-Läufe des Feature-Commits sind erfolgreich:
+  [Push-CI](https://github.com/Ds9001-1983/Funnelsoftware/actions/runs/41402514224)
+  und [PR-CI](https://github.com/Ds9001-1983/Funnelsoftware/actions/runs/41402520358).
+- [Deployment mit erneuter Prüfung des Merge-Commits](https://github.com/Ds9001-1983/Funnelsoftware/actions/runs/41403133711)
+  am 2. November erfolgreich: 537 Unit-/Komponenten-/Skripttests,
+  160 Datenbank-/Migrationsprüfungen und 61 Browserabläufe bestanden;
+  Typprüfung und Build ebenfalls erfolgreich. Die zunächst übersprungenen
+  Datenbanktests wurden im separaten Datenbankjob vollständig ausgeführt.
+
+## Abschlussprüfung am 6. November 2026
+
+Die öffentliche Health-API antwortet mit HTTP 200, `status: ok` und exakt dem
+oben genannten Merge-Commit. 21 öffentliche Seiten wurden erneut bei 1440 und
+390 Pixeln geladen: alle 42 Seitenaufrufe mit HTTP 200, sichtbarer Hauptüberschrift,
+ohne horizontales Überlaufen und ohne JavaScript-Seitenfehler. Die automatisierte
+Textprüfung erfasst ausgewählte absolute Datenschutzzusagen in sichtbaren Texten,
+Meta-Beschreibungen und JSON-LD; sie ist keine vollständige inhaltliche Rechtsprüfung.
+Das Impressum zeigt § 5 DDG und keine TMG-/RStV-/OS-Plattform-Verweise;
+die mobile Aufnahme wurde zusätzlich visuell geprüft. Screenshots von Startseite,
+Impressum und Express-Bewerbung liegen für beide Breiten vor.
+
+Die Browserprüfung blockierte schreibende Anfragen und externe Abrufe;
+DNT und GPC waren gesetzt. Keine produktiven Testkonten oder Leads erzeugt.
+Kein neues Deployment und keine Änderung an Produktcode oder Produktionskonfiguration.
+
+Laut Deploymentprotokoll erhielt Restore mit wiederholter Migration die Inhalte
+von 35 bestehenden Tabellen. Die lokale Release-Sicherung
+`20261102T070221-58c5dcb41104` ist vorhanden. Alle fünf in den beiden
+SHA-256-Manifesten erfassten Dateien stimmen mit den lokalen Manifesten überein:
+Datenbank, Uploads und die drei Journalbasis-Dateien. Dies ist eine lokale
+Integritätsprüfung; ein erneuter Vergleich mit dem Server oder ein neuer Restore
+wurde in dieser Fortsetzung nicht durchgeführt.
+
+Nachweise dieser Fortsetzung:
+`~/TrichterwerkBackups/reviews/public-claims-2026-11-06/`
+(`deploy.log`, `verification.json`, `backup-verification.json`, reproduzierbares
+Prüfskript und sechs Screenshots).
+
+Der technische Umfang dieses Pakets ist damit abgeschlossen. Als nächster
+inhaltlicher Arbeitsschritt bleibt die oben abgegrenzte, datierte Prüfung der
+Wettbewerbervergleiche; der Abgleich der Betreiberangaben benötigt aktuelle
+Betreiberunterlagen.
 
 Private Betriebsnachweise, Inventur und Screenshots:
 `~/TrichterwerkBackups/reviews/public-claims-2026-11-02/`.

@@ -250,6 +250,15 @@ export default function Datenschutz() {
                 Deutschland). Die Daten werden gelöscht, wenn Sie Ihr Konto löschen und keine
                 gesetzlichen Aufbewahrungspflichten entgegenstehen.
               </p>
+              <p id="funnel-uebergabe" className="text-slate-600 text-sm leading-relaxed mb-4 scroll-mt-24">
+                Übergibt ein Kunde einen Funnel an eine andere E-Mail-Adresse, speichern wir diese
+                Adresse mit Status und Zeitpunkten der Übergabe und senden eine Benachrichtigung
+                an sie. Angezeigt wird die Übergabe nur dem Konto mit dieser bestätigten Adresse.
+                Rechtsgrundlage ist gegenüber dem übergebenden Kunden Art. 6 Abs. 1 lit. b DSGVO,
+                gegenüber dem Empfänger Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
+                Zustellung der vom Kunden ausgelösten Übergabe). Beantwortete, zurückgezogene und
+                abgelaufene Übergaben löschen wir nach 90 Tagen.
+              </p>
             </section>
 
             {/* 7. Zahlungsabwicklung (Stripe) */}

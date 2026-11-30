@@ -79,6 +79,8 @@ export interface PlatformStats {
 }
 
 // Storage interface
+export type FunnelCreateTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export interface IStorage {
   // Users
   getUser(id: number): Promise<User | undefined>;
@@ -139,7 +141,7 @@ export interface IStorage {
   getFunnelBySlug(slug: string): Promise<Funnel | undefined>;
   getFunnelBySlugOrUuid(identifier: string): Promise<Funnel | undefined>;
   isSlugAvailable(slug: string, excludeFunnelId?: number): Promise<boolean>;
-  createFunnel(funnel: InsertFunnel, userId: number): Promise<Funnel>;
+  createFunnel(funnel: InsertFunnel, userId: number, outerTx?: FunnelCreateTx): Promise<Funnel>;
   updateFunnel(id: number, userId: number, funnel: Partial<Funnel>, control?: WriteControl, expectedUpdatedAt?: string): Promise<Funnel | undefined>;
   restoreFunnelRevision(id: number, userId: number, revisionId: number, control: WriteControl): Promise<Funnel | undefined>;
   unpublishRestoredFunnel(id: number, userId: number): Promise<void>;
@@ -492,8 +494,9 @@ export class DatabaseStorage implements IStorage {
     return Number(result?.count || 0) === 0;
   }
 
-  async createFunnel(insertFunnel: InsertFunnel, userId: number): Promise<Funnel> {
-    return db.transaction(async tx => {
+  /** Mit `outerTx` läuft die Anlage in einer umgebenden Transaktion (Funnel-Übergabe). */
+  async createFunnel(insertFunnel: InsertFunnel, userId: number, outerTx?: FunnelCreateTx): Promise<Funnel> {
+    const create = async (tx: FunnelCreateTx) => {
       const [funnel] = await tx.insert(funnels).values({
         userId,
         name: insertFunnel.name,
@@ -513,7 +516,8 @@ export class DatabaseStorage implements IStorage {
       const mapped = this.mapFunnelToResponse(funnel);
       await tx.insert(funnelRevisions).values({ funnelId: funnel.id, version: 0, action: "initial", content: documentFromFunnel(mapped), actorId: userId });
       return mapped;
-    });
+    };
+    return outerTx ? create(outerTx) : db.transaction(create);
   }
 
   async restoreFunnelRevision(id: number, userId: number, revisionId: number, control: WriteControl): Promise<Funnel | undefined> {
