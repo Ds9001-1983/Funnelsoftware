@@ -185,6 +185,47 @@ describe.skipIf(!connection)("Funnel-Übergabe zwischen Konten", () => {
     expect(await database.db.select().from(funnels).where(eq(funnels.userId, f.recipient.id))).toHaveLength(1);
   });
 
+  it("begrenzt Übergaben je Empfängeradresse und Tag, auch über Zurückziehen hinweg", async () => {
+    const f = await fixture();
+    for (let i = 0; i < 5; i++) {
+      const { handover } = await api.createFunnelHandover(f.sender.id, f.sender.email, f.source.id, f.recipient.email);
+      await api.revokeFunnelHandover(f.sender.id, handover.id);
+    }
+    await expect(api.createFunnelHandover(f.sender.id, f.sender.email, f.source.id, f.recipient.email)).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("gibt eine hängengebliebene Annahme frei: zurückziehbar und neu sendbar", async () => {
+    const f = await fixture();
+    const { handover } = await api.createFunnelHandover(f.sender.id, f.sender.email, f.source.id, f.recipient.email);
+    const stale = new Date(Date.now() - 11 * 60 * 1000);
+    await database.db.update(funnelHandovers).set({ status: "accepting", respondedAt: stale }).where(eq(funnelHandovers.id, handover.id));
+    // Neu senden räumt die hängende Annahme ab.
+    const again = await api.createFunnelHandover(f.sender.id, f.sender.email, f.source.id, f.recipient.email);
+    expect(again.handover.status).toBe("pending");
+    const [old] = await database.db.select().from(funnelHandovers).where(eq(funnelHandovers.id, handover.id));
+    expect(old.status).toBe("revoked");
+    // Eine hängende Annahme kann der Absender auch direkt zurückziehen.
+    await database.db.update(funnelHandovers).set({ status: "accepting", respondedAt: stale }).where(eq(funnelHandovers.id, again.handover.id));
+    await api.revokeFunnelHandover(f.sender.id, again.handover.id);
+    // Eine frische (laufende) Annahme dagegen nicht.
+    const third = await api.createFunnelHandover(f.sender.id, f.sender.email, f.source.id, f.recipient.email);
+    await database.db.update(funnelHandovers).set({ status: "accepting", respondedAt: new Date() }).where(eq(funnelHandovers.id, third.handover.id));
+    await expect(api.revokeFunnelHandover(f.sender.id, third.handover.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("löscht beantwortete und abgelaufene Übergaben samt Adresse nach 90 Tagen", async () => {
+    const f = await fixture();
+    const old = new Date(Date.now() - 91 * 24 * 60 * 60 * 1000);
+    const rows = await database.db.insert(funnelHandovers).values([
+      { senderId: f.sender.id, sourceFunnelId: f.source.id, recipientEmail: `alt-abgelehnt-${f.recipient.email}`, status: "declined", respondedAt: old, createdAt: old, expiresAt: new Date(old.getTime() + 30 * 24 * 60 * 60 * 1000) },
+      { senderId: f.sender.id, sourceFunnelId: f.source.id, recipientEmail: `alt-abgelaufen-${f.recipient.email}`, status: "pending", createdAt: old, expiresAt: old },
+      { senderId: f.sender.id, sourceFunnelId: f.source.id, recipientEmail: `frisch-${f.recipient.email}`, status: "declined", respondedAt: new Date(), expiresAt: new Date(Date.now() + 1000) },
+    ]).returning();
+    await api.purgeFunnelHandovers();
+    const left = await database.db.select({ id: funnelHandovers.id }).from(funnelHandovers).where(inArray(funnelHandovers.id, rows.map((row) => row.id)));
+    expect(left.map((row) => row.id)).toEqual([rows[2].id]);
+  });
+
   it("schlägt fehl, wenn der Absender den Funnel inzwischen gelöscht hat, und bleibt offen für nichts", async () => {
     const f = await fixture();
     const { handover } = await api.createFunnelHandover(f.sender.id, f.sender.email, f.source.id, f.recipient.email);

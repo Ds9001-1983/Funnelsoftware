@@ -151,16 +151,27 @@ export async function sendWorkspaceInviteEmail(
   return result.status === "sent";
 }
 
+/** Entfernt URLs und Domains aus frei gewählten Namen, bevor sie in Mails landen. */
+export function withoutLinks(value: string): string {
+  return value
+    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[Link entfernt]")
+    .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:de|com|net|org|io|info|app|link|xyz|ch|at|eu|biz|ru|top|shop|online|site)\b\S*/gi, "[Link entfernt]")
+    .slice(0, 120);
+}
+
 /**
  * Funnel-Übergabe: Der Empfänger nimmt im Dashboard an (Anmeldung oder kostenlose
  * Registrierung mit dieser Adresse). Klartext wie bei Kundenbereich-Einladungen.
  */
 export async function sendFunnelHandoverEmail(
   email: string,
-  funnelName: string,
-  senderName: string,
+  rawFunnelName: string,
+  rawSenderName: string,
   senderEmail: string,
 ): Promise<boolean> {
+  // Frei wählbare Namen dürfen keine Links in eine Mail von Trichterwerk tragen (Phishing).
+  const funnelName = withoutLinks(rawFunnelName);
+  const senderName = withoutLinks(rawSenderName);
   const result = await sendRecruitingEmail({
     recipient: email,
     replyTo: senderEmail,

@@ -111,6 +111,7 @@ export function FunnelHandoverDialog({ funnel, onOpenChange }: FunnelHandoverDia
             <li>Der Kunde nimmt die Übergabe nach Anmeldung oder kostenloser Registrierung mit dieser Adresse an.</li>
             <li>Er erhält den Stand zum Zeitpunkt der Annahme, mit eigenen Kopien deiner Bilder.</li>
             <li>Nicht übertragen werden Leads, Statistiken, Integrationen, Domain und Impressums-/Datenschutzlinks.</li>
+            <li>Eingebettete Kalender, Videos und Links übernimmt der Kunde so, wie du sie eingerichtet hast.</li>
             <li>Die Übergabe gilt {HANDOVER_VALID_DAYS} Tage und lässt sich bis zur Annahme zurückziehen.</li>
           </ul>
         </form>

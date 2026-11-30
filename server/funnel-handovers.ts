@@ -27,6 +27,16 @@ export class HandoverError extends Error {
 const missing = () => new HandoverError(404, "Übergabe nicht gefunden oder nicht mehr offen.");
 /** Ein Annahmeversuch, der länger hängt (z. B. Absturz), darf erneut starten. */
 const STALE_ACCEPT_MS = 10 * 60 * 1000;
+/** Höchstens so viele neue Übergaben je Empfängeradresse in 24 Stunden, über alle Absender. */
+const MAX_HANDOVERS_PER_RECIPIENT_PER_DAY = 5;
+/** Beantwortete und abgelaufene Übergaben (inkl. Empfängeradresse) werden danach gelöscht. */
+export const HANDOVER_RETENTION_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Hängende Annahme (Absturz zwischen Beanspruchen und Abschluss). */
+const staleAccepting = (now: Date) => and(
+  eq(funnelHandovers.status, "accepting"), lt(funnelHandovers.respondedAt, new Date(now.getTime() - STALE_ACCEPT_MS)),
+);
 
 /** Live-Konto mit bestätigter Adresse; `verifiedEmail` kommt aus der Sitzung, nie aus der Anfrage. */
 async function verifiedUser(userId: number, verifiedEmail: string | null, executor: Executor = db) {
@@ -68,11 +78,22 @@ export async function createFunnelHandover(senderId: number, verifiedEmail: stri
   if (open >= MAX_PENDING_HANDOVERS_PER_SENDER) {
     throw new HandoverError(429, `Du hast bereits ${MAX_PENDING_HANDOVERS_PER_SENDER} offene Übergaben. Ziehe alte zurück oder warte auf Antworten.`);
   }
-  const expiresAt = new Date(Date.now() + HANDOVER_VALID_DAYS * 24 * 60 * 60 * 1000);
-  // Eine abgelaufene, nie beantwortete Übergabe an dieselbe Adresse blockiert keine neue.
-  await db.update(funnelHandovers).set({ status: "revoked", respondedAt: new Date() }).where(and(
+  const now = new Date();
+  // Schutz vor Spam an eine Adresse, auch über Zurückziehen und Neuanlegen hinweg.
+  const [{ recent }] = await db.select({ recent: sql<number>`count(*)::int` }).from(funnelHandovers).where(and(
+    eq(funnelHandovers.recipientEmail, email), gt(funnelHandovers.createdAt, new Date(now.getTime() - DAY_MS)),
+  ));
+  if (recent >= MAX_HANDOVERS_PER_RECIPIENT_PER_DAY) {
+    throw new HandoverError(429, "An diese Adresse wurden heute schon mehrere Funnels übergeben. Bitte versuche es morgen erneut.");
+  }
+  const expiresAt = new Date(now.getTime() + HANDOVER_VALID_DAYS * DAY_MS);
+  // Eine abgelaufene oder hängengebliebene Übergabe an dieselbe Adresse blockiert keine neue.
+  await db.update(funnelHandovers).set({ status: "revoked", respondedAt: now }).where(and(
     eq(funnelHandovers.sourceFunnelId, funnelId), eq(funnelHandovers.recipientEmail, email),
-    eq(funnelHandovers.status, "pending"), lt(funnelHandovers.expiresAt, new Date()),
+    or(
+      and(eq(funnelHandovers.status, "pending"), lt(funnelHandovers.expiresAt, now)),
+      staleAccepting(now),
+    ),
   ));
   try {
     const [row] = await db.insert(funnelHandovers).values({
@@ -98,9 +119,23 @@ export async function listOutgoingHandovers(senderId: number, funnelId: number):
 
 export async function revokeFunnelHandover(senderId: number, handoverId: number): Promise<void> {
   const revoked = await db.update(funnelHandovers).set({ status: "revoked", respondedAt: new Date() }).where(and(
-    eq(funnelHandovers.id, handoverId), eq(funnelHandovers.senderId, senderId), eq(funnelHandovers.status, "pending"),
+    eq(funnelHandovers.id, handoverId), eq(funnelHandovers.senderId, senderId),
+    or(eq(funnelHandovers.status, "pending"), staleAccepting(new Date())),
   )).returning({ id: funnelHandovers.id });
   if (!revoked.length) throw missing();
+}
+
+/**
+ * Datensparsamkeit: Beantwortete, zurückgezogene und abgelaufene Übergaben samt
+ * Empfängeradresse werden nach HANDOVER_RETENTION_DAYS gelöscht (stündlicher Job).
+ */
+export async function purgeFunnelHandovers(now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - HANDOVER_RETENTION_DAYS * DAY_MS);
+  const deleted = await db.delete(funnelHandovers).where(or(
+    and(inArray(funnelHandovers.status, ["accepted", "declined", "revoked"]), lt(funnelHandovers.respondedAt, cutoff)),
+    lt(funnelHandovers.expiresAt, cutoff),
+  )).returning({ id: funnelHandovers.id });
+  return deleted.length;
 }
 
 export async function listIncomingHandovers(userId: number, verifiedEmail: string | null): Promise<IncomingFunnelHandover[]> {
@@ -152,8 +187,22 @@ export async function acceptFunnelHandover(userId: number, verifiedEmail: string
   )).returning();
   if (!claimed) throw missing();
 
-  const release = () => db.update(funnelHandovers).set({ status: "pending", respondedAt: null })
-    .where(and(eq(funnelHandovers.id, handoverId), eq(funnelHandovers.status, "accepting")));
+  // `now` dient als Kennung dieses Versuchs: Ein späterer Versuch (nach Hänger) überschreibt
+  // respondedAt, dann darf dieser hier weder zurücksetzen noch abschließen.
+  const mine = and(eq(funnelHandovers.id, handoverId), eq(funnelHandovers.status, "accepting"), eq(funnelHandovers.respondedAt, now));
+  const release = () => db.update(funnelHandovers).set({ status: "pending", respondedAt: null }).where(mine);
+  const root = options.root ?? process.cwd();
+  const renamed = new Map<string, string>();
+  /** Kopien eines gescheiterten Versuchs wieder entfernen (Datei, Zuordnung, Mediathek). */
+  const discardCopies = async () => {
+    const targets = Array.from(renamed.values());
+    if (!targets.length) return;
+    for (const target of targets) {
+      await fs.unlink(accountFilePath(root, "public", target)).catch(() => undefined);
+    }
+    await db.delete(mediaAssets).where(and(eq(mediaAssets.userId, user.id), inArray(mediaAssets.filename, targets)));
+    await db.delete(ownedUploads).where(and(eq(ownedUploads.userId, user.id), inArray(ownedUploads.filename, targets)));
+  };
 
   try {
     const [sender] = await db.select({ id: users.id, erasureKey: users.erasureKey, deletedAt: users.deletedAt })
@@ -174,8 +223,6 @@ export async function acceptFunnelHandover(userId: number, verifiedEmail: string
       eq(mediaAssets.userId, claimed.senderId), inArray(mediaAssets.filename, owned.map((file) => file.filename)),
     )) : [];
     const mediaByFile = new Map(media.map((row) => [row.filename, row]));
-    const root = options.root ?? process.cwd();
-    const renamed = new Map<string, string>();
     for (const { filename } of owned) {
       const from = accountFilePath(root, "public", filename);
       const extension = path.extname(filename).toLowerCase();
@@ -217,12 +264,13 @@ export async function acceptFunnelHandover(userId: number, verifiedEmail: string
       }, user.id, tx);
       const [done] = await tx.update(funnelHandovers).set({
         status: "accepted", respondedAt: new Date(), recipientId: user.id, resultFunnelId: created.id,
-      }).where(and(eq(funnelHandovers.id, handoverId), eq(funnelHandovers.status, "accepting"))).returning({ id: funnelHandovers.id });
+      }).where(mine).returning({ id: funnelHandovers.id });
       if (!done) throw missing();
       return created;
     });
     return { funnelId: funnel.id, copiedFiles: renamed.size };
   } catch (error) {
+    await discardCopies().catch(() => undefined);
     await release().catch(() => undefined);
     throw error;
   }

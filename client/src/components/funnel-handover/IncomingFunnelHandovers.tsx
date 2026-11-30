@@ -31,7 +31,7 @@ export function IncomingFunnelHandovers() {
     onSuccess: ({ funnelId }) => {
       queryClient.invalidateQueries({ queryKey: INCOMING_KEY });
       queryClient.invalidateQueries({ queryKey: ["/api/funnels"] });
-      toast({ title: "Funnel übernommen", description: "Er liegt jetzt als Entwurf in deinem Konto." });
+      toast({ title: "Funnel übernommen", description: "Er liegt jetzt als Entwurf in deinem Konto. Prüfe Kalender, Videos und Links, bevor du ihn veröffentlichst." });
       navigate(`/funnels/${funnelId}`);
     },
     onError: (error: Error) => {
@@ -65,6 +65,7 @@ export function IncomingFunnelHandovers() {
                 </p>
                 <p className="text-sm text-muted-foreground break-words">
                   Von {handover.senderEmail}. Du erhältst eine eigene Kopie als Entwurf, ohne Leads und Integrationen.
+                  Eingebettete Kalender, Videos und Links prüfst du vor dem Veröffentlichen.
                   Gültig bis {new Date(handover.expiresAt).toLocaleDateString("de-DE")}.
                 </p>
               </div>
