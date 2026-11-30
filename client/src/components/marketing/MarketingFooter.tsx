@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { Zap, Mail, Cookie } from "lucide-react";
 import { resetCookieConsent } from "@/components/cookie-consent";
 import { CONTACT_EMAIL } from "./constants";
-import { audiencePages, comparisonLinks, funnelBuilderPage, TEMPLATE_GALLERY_PATH } from "@shared/seo-links";
+import { audiencePages, comparisonLinks, funnelBuilderPage, neuigkeitenPage, TEMPLATE_GALLERY_PATH } from "@shared/seo-links";
 
 /**
  * Footer für alle öffentlichen Marketing-Seiten. Die „Vergleiche"-Spalte ist das
@@ -47,6 +47,7 @@ export function MarketingFooter() {
               ))}
               <li><a href="/#pricing" className="hover:text-foreground">Preise</a></li>
               <li><a href="/#faq" className="hover:text-foreground">FAQ</a></li>
+              <li><Link href={neuigkeitenPage.path} className="hover:text-foreground">Neuigkeiten</Link></li>
             </ul>
           </div>
           <div>
