@@ -72,6 +72,11 @@ Datenschutz-Einwilligung und kein Nachweis eines Anbieter-Vertrags.
   gespeicherte Adressen scheitern auch zur Laufzeit.
 - Fehlende Basisadresse bei einem kompatiblen Anbieter führt zu einem Fehler,
   nicht zu einem stillen Versand an OpenAI.
+- Eigene KI-Endpunkte und Lead-Webhooks laufen über `server/safe-fetch.ts`:
+  Verbindung nur zu öffentlich routbaren Adressen, geprüft im DNS-Lookup der
+  tatsächlich aufgebauten Verbindung (damit auch gegen DNS-Rebinding),
+  IP-Literale vorab, keine Weiterleitungen, begrenzte Antwortgröße.
+  Webhook-Logs nennen nur den Host, nie Pfad, Token oder Lead-Daten.
 - Parser- und Netzwerkfehler werden in feste Fehlertexte übersetzt. API-Routen
   protokollieren keine rohen KI-Ausnahmen. Der bestehende Request-Logger schreibt
   keine Response-Bodies. Das ist kein Nachweis einer vollständigen Bereinigung

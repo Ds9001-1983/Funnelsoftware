@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateFunnel, testConnection, type DecryptedCredential } from "./ai";
+import { safeFetch, UnsafeTargetError } from "./safe-fetch";
+
+// Eigene Endpunkte laufen über safeFetch (SSRF-Schutz); feste Anbieter über fetch.
+vi.mock("./safe-fetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./safe-fetch")>()),
+  safeFetch: vi.fn(),
+}));
+const safeFetchMock = vi.mocked(safeFetch);
 import { aiCredentialInputSchema, generateFunnelInputSchema } from "@shared/schema";
 
 const key = "synthetic-api-key-never-send";
@@ -16,7 +24,7 @@ const output = {
 };
 const fetchMock = vi.fn<typeof fetch>();
 const response = (content: string) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
-beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
+beforeEach(() => { fetchMock.mockReset(); safeFetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("KI-Datenübermittlung", () => {
@@ -61,10 +69,18 @@ describe("KI-Datenübermittlung", () => {
   });
 
   it("behält den konfigurierten Empfänger bei und verlangt keine OpenAI-spezifische Speicheroption", async () => {
-    fetchMock.mockResolvedValue(response('{"ok":true}'));
+    safeFetchMock.mockResolvedValue(response('{"ok":true}'));
     await testConnection({ ...credential, provider: "openai-compatible", baseUrl: "https://provider.example.test/v1/" });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://provider.example.test/v1/chat/completions");
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).not.toHaveProperty("store");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(safeFetchMock.mock.calls[0][0]).toBe("https://provider.example.test/v1/chat/completions");
+    expect(JSON.parse(String(safeFetchMock.mock.calls[0][1]?.body))).not.toHaveProperty("store");
+  });
+
+  it("meldet einen eigenen Endpunkt, dessen Name auf ein internes Netz zeigt, ohne Details", async () => {
+    safeFetchMock.mockRejectedValue(new UnsafeTargetError());
+    await expect(testConnection({ ...credential, provider: "openai-compatible", baseUrl: "https://intern.example.test/v1" }))
+      .rejects.toMatchObject({ code: "AI_PROVIDER_ERROR", message: "Base-URL darf nicht auf ein internes Netz zeigen." });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -75,11 +91,13 @@ describe("KI-Datenübermittlung", () => {
     expect(aiCredentialInputSchema.safeParse({ ...credential, provider: "openai-compatible", baseUrl }).success).toBe(false);
     await expect(testConnection({ ...credential, provider: "openai-compatible", baseUrl })).rejects.toMatchObject({ code: "AI_PROVIDER_ERROR" });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(safeFetchMock).not.toHaveBeenCalled();
   });
 
   it.each(["https://localhost/v1", "https://localhost./v1", "https://[::1]/v1", "https://192.168.1.2/v1"])("sendet nicht an die gesperrte lokale Adresse %s", async (baseUrl) => {
     await expect(testConnection({ ...credential, provider: "openai-compatible", baseUrl })).rejects.toMatchObject({ code: "AI_PROVIDER_ERROR" });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(safeFetchMock).not.toHaveBeenCalled();
   });
 
   it("übernimmt keine Anbieter-Rohtexte in Fehler", async () => {
