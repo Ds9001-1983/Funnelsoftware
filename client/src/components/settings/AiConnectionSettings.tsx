@@ -1,3 +1,5 @@
+import { aiRecipientLabel, aiTestSummary, aiStorageSummary } from "@shared/ai-disclosure";
+import { AiTransferNotice } from "@/components/AiTransferNotice";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -6,14 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, CheckCircle2, XCircle, Loader2, Trash2, ShieldCheck } from "lucide-react";
+import { Sparkles, CheckCircle2, XCircle, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { AiCredentialStatus } from "@shared/schema";
 
 const PROVIDERS = [
-  { value: "anthropic", label: "Anthropic (Claude)", modelHint: "z. B. claude-3-5-sonnet-latest" },
-  { value: "openai", label: "OpenAI (GPT)", modelHint: "z. B. gpt-4o" },
+  { value: "anthropic", label: "Anthropic (Claude)", modelHint: "Verfügbarer Modellname aus deinem Anbieter-Konto" },
+  { value: "openai", label: "OpenAI (GPT)", modelHint: "Verfügbarer Modellname aus deinem Anbieter-Konto" },
   { value: "openai-compatible", label: "OpenAI-kompatibel (eigener Endpoint)", modelHint: "Modellname deines Anbieters" },
 ];
 
@@ -153,6 +155,10 @@ export function AiConnectionSettings() {
               </div>
             )}
 
+            <div className="text-sm text-muted-foreground space-y-2">
+              <p>{aiTestSummary}</p>
+              <p className="break-words">Verbindungstest für: {aiRecipientLabel(status)}. Änderungen oben zuerst speichern.</p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => saveMut.mutate()} disabled={!canSave || saveMut.isPending}>
                 {saveMut.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -169,14 +175,11 @@ export function AiConnectionSettings() {
               )}
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
-              <span>
-                Dein Key wird verschlüsselt gespeichert und nie im Klartext angezeigt. Bei der
-                Funnel-Generierung wird deine Beschreibung an den von dir gewählten Anbieter
-                ({activeProvider?.label}) übertragen — die Verantwortung für diesen Vertrag liegt bei dir (BYOK).
-              </span>
-            </div>
+            <AiTransferNotice status={status} />
+            <p className="text-xs text-muted-foreground">
+              Der API-Key wird auf dem Server verschlüsselt gespeichert und für Anfragen dort entschlüsselt.
+              Angezeigt werden nur die letzten vier Zeichen. {aiStorageSummary}
+            </p>
           </>
         )}
       </CardContent>
