@@ -19,6 +19,11 @@ export interface ChangelogEntry {
 export const changelog: readonly ChangelogEntry[] = [
   {
     date: "2026-11-30",
+    title: "Funnels an Kunden übergeben",
+    text: "Agenturen übergeben einen fertig gebauten Funnel per E-Mail-Adresse an das Konto ihres Kunden. Der Kunde nimmt im Dashboard an und erhält eine eigene Kopie mit allen Bildern, ohne Leads und Integrationen.",
+  },
+  {
+    date: "2026-11-30",
     title: "Startcheckliste im Dashboard",
     text: "Fünf Schritte vom ersten Funnel bis zur ersten Anfrage: Vorlage wählen, Inhalte anpassen, Funnel testen, veröffentlichen und die erste Anfrage ansehen. Die Checkliste zeigt für jeden Funnel einzeln, was noch fehlt.",
   },

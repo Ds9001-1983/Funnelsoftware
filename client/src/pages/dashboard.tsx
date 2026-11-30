@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { WelcomeModal } from "@/components/welcome-modal";
 import { UpgradeBanner } from "@/components/upgrade-banner";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
+import { IncomingFunnelHandovers } from "@/components/funnel-handover/IncomingFunnelHandovers";
 import type { Funnel, Lead } from "@shared/schema";
 
 function StatCard({
@@ -222,6 +223,9 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <p className="text-muted-foreground">Willkommen zurück! Hier ist deine Übersicht.</p>
       </div>
+
+      {/* Offene Funnel-Übergaben (z. B. von der Agentur) stehen vor allem anderen. */}
+      <IncomingFunnelHandovers />
 
       {!funnelsLoading && !funnelsError && user && funnels && (
         <OnboardingChecklist userId={user.id} funnels={funnels} leads={leads} leadsLoading={leadsLoading} leadsError={leadsError} />

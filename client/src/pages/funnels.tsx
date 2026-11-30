@@ -18,6 +18,7 @@ import {
   X,
   LayoutGrid,
   List,
+  Send,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { DeletedFunnelRetention } from "@/components/DeletedFunnelRetention";
@@ -50,6 +51,8 @@ import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useEnsureBodyUnlocked } from "@/hooks/use-ensure-body-unlocked";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Funnel } from "@shared/schema";
+import { FunnelHandoverDialog } from "@/components/funnel-handover/FunnelHandoverDialog";
+import { IncomingFunnelHandovers } from "@/components/funnel-handover/IncomingFunnelHandovers";
 
 type ViewMode = "grid" | "list";
 type StatusFilter = "all" | "published" | "draft" | "archived";
@@ -58,6 +61,7 @@ function FunnelGridCard({
   funnel,
   onDelete,
   onClone,
+  onHandover,
   onArchive,
   selected,
   onToggleSelect,
@@ -65,6 +69,7 @@ function FunnelGridCard({
   funnel: Funnel;
   onDelete: () => void;
   onClone: () => void;
+  onHandover: () => void;
   onArchive: () => void;
   selected: boolean;
   onToggleSelect: () => void;
@@ -128,7 +133,7 @@ function FunnelGridCard({
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 -mr-2">
+              <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 -mr-2" aria-label={`Aktionen für ${funnel.name}`}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -142,6 +147,10 @@ function FunnelGridCard({
               <DropdownMenuItem onClick={onClone}>
                 <Copy className="h-4 w-4 mr-2" />
                 Duplizieren
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onHandover} data-testid={`menu-handover-${funnel.id}`}>
+                <Send className="h-4 w-4 mr-2" />
+                An Kunden übergeben…
               </DropdownMenuItem>
               {funnel.uuid && (
                 <DropdownMenuItem asChild>
@@ -209,6 +218,7 @@ function FunnelListRow({
   funnel,
   onDelete,
   onClone,
+  onHandover,
   onArchive,
   selected,
   onToggleSelect,
@@ -216,6 +226,7 @@ function FunnelListRow({
   funnel: Funnel;
   onDelete: () => void;
   onClone: () => void;
+  onHandover: () => void;
   onArchive: () => void;
   selected: boolean;
   onToggleSelect: () => void;
@@ -287,7 +298,7 @@ function FunnelListRow({
         </Link>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost">
+            <Button size="icon" variant="ghost" aria-label={`Aktionen für ${funnel.name}`}>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -301,6 +312,10 @@ function FunnelListRow({
             <DropdownMenuItem onClick={onClone}>
               <Copy className="h-4 w-4 mr-2" />
               Duplizieren
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onHandover} data-testid={`menu-handover-${funnel.id}`}>
+              <Send className="h-4 w-4 mr-2" />
+              An Kunden übergeben…
             </DropdownMenuItem>
             {funnel.uuid && (
               <DropdownMenuItem asChild>
@@ -351,6 +366,7 @@ export default function Funnels() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Funnel | null>(null);
+  const [handoverFunnel, setHandoverFunnel] = useState<Funnel | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const { toast } = useToast();
@@ -567,7 +583,9 @@ export default function Funnels() {
         </div>
       </div>
 
+      <IncomingFunnelHandovers />
       <DeletedFunnelRetention />
+      <FunnelHandoverDialog funnel={handoverFunnel} onOpenChange={(open) => { if (!open) setHandoverFunnel(null); }} />
       {/* Status-Filter + Auswahl */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
@@ -697,6 +715,7 @@ export default function Funnels() {
                 funnel={funnel}
                 onDelete={() => setDeleteTarget(funnel)}
                 onClone={() => cloneMutation.mutate(funnel.id)}
+                onHandover={() => setHandoverFunnel(funnel)}
                 onArchive={() =>
                   archiveMutation.mutate({
                     id: funnel.id,
@@ -716,6 +735,7 @@ export default function Funnels() {
                 funnel={funnel}
                 onDelete={() => setDeleteTarget(funnel)}
                 onClone={() => cloneMutation.mutate(funnel.id)}
+                onHandover={() => setHandoverFunnel(funnel)}
                 onArchive={() =>
                   archiveMutation.mutate({
                     id: funnel.id,

@@ -375,6 +375,26 @@ export const workspaceFunnels = pgTable("workspace_funnels", {
   index("workspace_funnels_workspace_idx").on(table.workspaceId),
 ]);
 
+// Funnel-Übergabe an ein anderes Konto (shared/funnel-handover.ts). Der Empfänger
+// erhält bei Annahme eine unabhängige Kopie; status: pending | accepting |
+// accepted | declined | revoked. Ablauf über expires_at.
+export const funnelHandovers = pgTable("funnel_handovers", {
+  id: serial("id").primaryKey(),
+  senderId: integer("sender_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sourceFunnelId: integer("source_funnel_id").notNull().references(() => funnels.id, { onDelete: "cascade" }),
+  recipientEmail: text("recipient_email").notNull(),
+  status: text("status").notNull().default("pending"),
+  recipientId: integer("recipient_id").references(() => users.id, { onDelete: "set null" }),
+  resultFunnelId: integer("result_funnel_id").references(() => funnels.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  respondedAt: timestamp("responded_at"),
+  expiresAt: timestamp("expires_at").notNull(),
+}, table => [
+  index("funnel_handovers_sender_idx").on(table.senderId),
+  index("funnel_handovers_recipient_idx").on(table.recipientEmail, table.status),
+  uniqueIndex("funnel_handovers_open_idx").on(table.sourceFunnelId, table.recipientEmail).where(sql`status IN ('pending', 'accepting')`),
+]);
+
 // Templates table (global, not user-specific)
 export const templates = pgTable("templates", {
   id: serial("id").primaryKey(),

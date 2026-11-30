@@ -152,6 +152,26 @@ export async function sendWorkspaceInviteEmail(
 }
 
 /**
+ * Funnel-Übergabe: Der Empfänger nimmt im Dashboard an (Anmeldung oder kostenlose
+ * Registrierung mit dieser Adresse). Klartext wie bei Kundenbereich-Einladungen.
+ */
+export async function sendFunnelHandoverEmail(
+  email: string,
+  funnelName: string,
+  senderName: string,
+  senderEmail: string,
+): Promise<boolean> {
+  const result = await sendRecruitingEmail({
+    recipient: email,
+    replyTo: senderEmail,
+    senderName: "Trichterwerk",
+    subject: `${senderName} möchte dir einen Funnel übergeben`,
+    body: `${senderName} (${senderEmail}) möchte dir den Funnel „${funnelName}“ bei Trichterwerk übergeben.\n\nDu erhältst eine eigene Kopie in deinem Konto, die du bearbeiten und veröffentlichen kannst. Leads, Statistiken und Integrationen werden nicht übertragen.\n\nMelde dich mit dieser E-Mail-Adresse an oder registriere dich kostenlos. Die Übergabe findest du anschließend im Dashboard:\n${APP_URL}/dashboard\n\nDie Übergabe ist 30 Tage gültig. Wenn du ${senderName} nicht kennst, kannst du diese Nachricht ignorieren.`,
+  });
+  return result.status === "sent";
+}
+
+/**
  * HTML-Escaping für nutzer-/besuchergesteuerte Werte in E-Mail-Templates.
  * Lead-Felder kommen ungefiltert vom öffentlichen Funnel-Formular — ohne
  * Escaping kann ein Besucher HTML/Links in die Owner-Mail injizieren (Phishing).
