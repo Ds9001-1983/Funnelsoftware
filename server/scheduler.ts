@@ -12,6 +12,7 @@
 
 import { accountErasurePending } from "./erasure-journal";
 import { purgeFunnelHandovers } from "./funnel-handovers";
+import { purgeContentReports } from "./content-reports";
 import { removeSupportFile } from "./account-files";
 import { storage } from "./storage";
 import { purgeMarketingConsentProofs } from "./marketing-consent";
@@ -152,6 +153,10 @@ export async function tick(): Promise<void> {
     // Abmeldung ist noch nicht vorhanden. Cookie-Consent genügt dafür nicht.
     ["Fehlermeldungs-Aufbewahrung", () => runBugReportRetentionJob()],
     ["Einwilligungs-Aufbewahrung", () => purgeMarketingConsentProofs()],
+    ["Meldungs-Aufbewahrung", async () => {
+      const deleted = await purgeContentReports();
+      if (deleted) console.log(`[scheduler] Inhaltsmeldungen: ${deleted} entschiedene Meldungen gelöscht`);
+    }],
     ["Übergabe-Aufbewahrung", async () => {
       const deleted = await purgeFunnelHandovers();
       if (deleted) console.log(`[scheduler] Funnel-Übergaben: ${deleted} alte Einträge gelöscht`);

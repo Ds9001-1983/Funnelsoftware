@@ -375,6 +375,29 @@ export const workspaceFunnels = pgTable("workspace_funnels", {
   index("workspace_funnels_workspace_idx").on(table.workspaceId),
 ]);
 
+// Meldungen rechtswidriger Inhalte (shared/content-report.ts, Art. 16/17 DSA).
+// status: received | in_review | removed | rejected. Entschiedene Meldungen
+// werden nach 12 Monaten gelöscht (server/scheduler.ts).
+export const contentReports = pgTable("content_reports", {
+  id: serial("id").primaryKey(),
+  reference: text("reference").notNull(),
+  reportedUrl: text("reported_url").notNull(),
+  funnelId: integer("funnel_id").references(() => funnels.id, { onDelete: "set null" }),
+  category: text("category").notNull(),
+  explanation: text("explanation").notNull(),
+  reporterName: text("reporter_name"),
+  reporterEmail: text("reporter_email"),
+  status: text("status").notNull().default("received"),
+  decisionNote: text("decision_note"),
+  decidedAt: timestamp("decided_at"),
+  ownerNotifiedAt: timestamp("owner_notified_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("content_reports_reference_idx").on(table.reference),
+  index("content_reports_status_idx").on(table.status, table.createdAt),
+  index("content_reports_funnel_idx").on(table.funnelId),
+]);
+
 // Funnel-Übergabe an ein anderes Konto (shared/funnel-handover.ts). Der Empfänger
 // erhält bei Annahme eine unabhängige Kopie; status: pending | accepting |
 // accepted | declined | revoked. Ablauf über expires_at.

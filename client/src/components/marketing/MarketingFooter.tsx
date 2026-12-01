@@ -94,6 +94,7 @@ export function MarketingFooter() {
               <li><Link href="/impressum" className="hover:text-foreground">Impressum</Link></li>
               <li><Link href="/datenschutz" className="hover:text-foreground">Datenschutz</Link></li>
               <li><Link href="/agb" className="hover:text-foreground">AGB</Link></li>
+              <li><Link href="/inhalt-melden" className="hover:text-foreground">Inhalte melden</Link></li>
               <li>
                 <button
                   onClick={() => void resetCookieConsent()}

@@ -57,6 +57,7 @@ import { encryptSecret, decryptSecret, last4 } from "./crypto";
 import { verifyDomainDns } from "./domain-verify";
 import { registerWorkspaceRoutes } from "./workspace-routes";
 import { registerFunnelHandoverRoutes } from "./funnel-handover-routes";
+import { registerContentReportRoutes } from "./content-report-routes";
 import { registerRecruitingRoutes } from "./recruiting-routes";
 import { registerBuilderLibraryRoutes } from "./builder-library-routes";
 import { registerMediaAsset } from "./builder-library";
@@ -195,6 +196,7 @@ export async function registerRoutes(
   registerPrivacyRoutes(app);
   registerWorkspaceRoutes(app);
   registerFunnelHandoverRoutes(app);
+  registerContentReportRoutes(app);
   registerRecruitingRoutes(app);
   registerRetentionRoutes(app);
   registerBrandStyleRoutes(app);
