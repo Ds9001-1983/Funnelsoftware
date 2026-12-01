@@ -478,6 +478,20 @@ export default function PublicFunnelView() {
             >
               Cookie-Einstellungen
             </button>
+            {/* Meldeweg des Hosters (Art. 16 DSA), auch ohne Trichterwerk-Badge.
+                Absolut, damit es auf Kundendomains auf trichterwerk.de zeigt. */}
+            {!isPreviewMode && (
+              <a
+                // Nur Herkunft und Pfad: Parameter (z. B. vorausgefüllte E-Mail) gehören nicht in die Meldung.
+                href={`${SITE_ORIGIN}/inhalt-melden?url=${encodeURIComponent(typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}` : "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:opacity-80"
+                data-testid="link-report-content"
+              >
+                Inhalt melden
+              </a>
+            )}
           </div>
           {/* Badge als echter Link: jeder Live-Funnel wird zum Backlink + Referral-Kanal.
               Absolute URL, damit das auch auf Custom Domains auf trichterwerk.de zeigt;

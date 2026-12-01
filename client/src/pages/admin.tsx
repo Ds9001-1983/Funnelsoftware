@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { ContentReportAdminCard } from "@/components/admin/ContentReportAdminCard";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
@@ -602,6 +603,8 @@ export default function AdminDashboard() {
             )}
           </CardContent>
         </Card>
+
+        <ContentReportAdminCard />
 
         <BugReportAdminCard />
 

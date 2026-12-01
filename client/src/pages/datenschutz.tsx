@@ -250,6 +250,15 @@ export default function Datenschutz() {
                 Deutschland). Die Daten werden gelöscht, wenn Sie Ihr Konto löschen und keine
                 gesetzlichen Aufbewahrungspflichten entgegenstehen.
               </p>
+              <p id="inhaltsmeldungen" className="text-slate-600 text-sm leading-relaxed mb-4 scroll-mt-24">
+                Über unseren Meldeweg für rechtswidrige Inhalte (trichterwerk.de/inhalt-melden) verarbeiten wir die
+                gemeldete Adresse, Ihre Begründung sowie, soweit angegeben, Ihren Namen und Ihre E-Mail-Adresse, um die
+                Meldung zu prüfen, Ihnen den Eingang und die Entscheidung mitzuteilen und betroffene Kunden zu
+                informieren. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 und 17 der
+                Verordnung (EU) 2022/2065 (Digital Services Act) sowie Art. 6 Abs. 1 lit. f DSGVO. Ihre Kontaktdaten
+                geben wir an den betroffenen Kunden nur weiter, wenn Sie einwilligen oder wir gesetzlich dazu
+                verpflichtet sind. Entschiedene Meldungen löschen wir nach 12 Monaten.
+              </p>
               <p id="funnel-uebergabe" className="text-slate-600 text-sm leading-relaxed mb-4 scroll-mt-24">
                 Übergibt ein Kunde einen Funnel an eine andere E-Mail-Adresse, speichern wir diese
                 Adresse mit Status und Zeitpunkten der Übergabe und senden eine Benachrichtigung

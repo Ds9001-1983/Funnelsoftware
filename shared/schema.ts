@@ -187,6 +187,9 @@ export const funnels = pgTable("funnels", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   deletedAt: timestamp("deleted_at"),
+  // Nach einer begründeten Meldung gesperrt (Art. 16/17 DSA): nicht veröffentlichbar,
+  // nicht duplizierbar oder übergebbar, bis die Sperre im Admin aufgehoben wird.
+  moderationBlockedAt: timestamp("moderation_blocked_at"),
 }, (table) => [
   index("funnels_user_id_idx").on(table.userId),
   index("funnels_slug_idx").on(table.slug),
@@ -373,6 +376,29 @@ export const workspaceFunnels = pgTable("workspace_funnels", {
 }, table => [
   uniqueIndex("workspace_funnels_funnel_idx").on(table.funnelId),
   index("workspace_funnels_workspace_idx").on(table.workspaceId),
+]);
+
+// Meldungen rechtswidriger Inhalte (shared/content-report.ts, Art. 16/17 DSA).
+// status: received | in_review | removed | rejected. Entschiedene Meldungen
+// werden nach 12 Monaten gelöscht (server/scheduler.ts).
+export const contentReports = pgTable("content_reports", {
+  id: serial("id").primaryKey(),
+  reference: text("reference").notNull(),
+  reportedUrl: text("reported_url").notNull(),
+  funnelId: integer("funnel_id").references(() => funnels.id, { onDelete: "set null" }),
+  category: text("category").notNull(),
+  explanation: text("explanation").notNull(),
+  reporterName: text("reporter_name"),
+  reporterEmail: text("reporter_email"),
+  status: text("status").notNull().default("received"),
+  decisionNote: text("decision_note"),
+  decidedAt: timestamp("decided_at"),
+  ownerNotifiedAt: timestamp("owner_notified_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("content_reports_reference_idx").on(table.reference),
+  index("content_reports_status_idx").on(table.status, table.createdAt),
+  index("content_reports_funnel_idx").on(table.funnelId),
 ]);
 
 // Funnel-Übergabe an ein anderes Konto (shared/funnel-handover.ts). Der Empfänger
@@ -1232,6 +1258,7 @@ export const funnelSchema = z.object({
   editVersion: z.number().int().nonnegative().optional(),
   editorProtocol: z.boolean().optional(),
   publishedRevisionId: z.number().int().positive().nullable().optional(),
+  moderationBlockedAt: z.string().nullable().optional(),
   pages: z.array(funnelPageSchema),
   theme: themeSchema,
   // A/B Tests

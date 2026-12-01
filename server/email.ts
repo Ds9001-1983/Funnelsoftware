@@ -182,6 +182,60 @@ export async function sendFunnelHandoverEmail(
   return result.status === "sent";
 }
 
+// ============ MELDUNGEN RECHTSWIDRIGER INHALTE (Art. 16/17 DSA) ============
+
+const CONTENT_REPORT_TO = process.env.CONTENT_REPORT_EMAIL || BUG_REPORT_TO;
+
+async function sendPlain(recipient: string, subject: string, body: string): Promise<boolean> {
+  const result = await sendRecruitingEmail({ recipient, replyTo: CONTENT_REPORT_TO, senderName: "Trichterwerk", subject, body });
+  return result.status === "sent";
+}
+
+/** Eingangsbestätigung an die meldende Person (Art. 16 Abs. 4 DSA). */
+export async function sendContentReportReceipt(email: string, reference: string): Promise<boolean> {
+  // Bewusst ohne die gemeldete Adresse: Die Mail geht an eine nicht bestätigte Adresse
+  // und darf nicht als Träger fremder Links dienen.
+  return sendPlain(email, `Deine Meldung ${reference} ist eingegangen`,
+    `Vielen Dank für deine Meldung über trichterwerk.de/inhalt-melden.\n\nAktenzeichen: ${reference}\n\nWir prüfen die Meldung sorgfältig und ohne automatisierte Entscheidung. Über das Ergebnis informieren wir dich per E-Mail. Rückfragen beantworten wir unter Angabe des Aktenzeichens.\n\nTrichterwerk`);
+}
+
+/** Benachrichtigung an den Betreiber mit allen Angaben. */
+export async function sendContentReportNotification(report: {
+  id: number; reference: string; url: string; categoryLabel: string; explanation: string;
+  reporterName?: string | null; reporterEmail?: string | null; funnelName?: string | null; ownerEmail?: string | null;
+}): Promise<boolean> {
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:8px 12px;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;white-space:nowrap;"><strong>${label}:</strong></td><td style="padding:8px 12px;color:#18181b;font-size:14px;border-bottom:1px solid #f4f4f5;word-break:break-word;">${value}</td></tr>`;
+  const rows = [
+    row("Aktenzeichen", escapeHtml(report.reference)),
+    row("Kategorie", escapeHtml(report.categoryLabel)),
+    row("Adresse", escapeHtml(report.url)),
+    row("Funnel", report.funnelName ? `${escapeHtml(report.funnelName)} (Kunde: ${escapeHtml(report.ownerEmail || "unbekannt")})` : "nicht zugeordnet"),
+    row("Meldende Person", report.reporterEmail ? `${escapeHtml(report.reporterName || "")} (${escapeHtml(report.reporterEmail)})` : "anonym"),
+  ].join("");
+  const html = baseTemplate(`
+    <h2 style="margin:0 0 16px;color:#18181b;font-size:20px;">Neue Meldung eines Inhalts ${escapeHtml(report.reference)}</h2>
+    <div style="margin:0 0 24px;padding:16px;background:#fef2f2;border-left:4px solid #ef4444;border-radius:6px;color:#18181b;font-size:15px;line-height:1.6;white-space:pre-wrap;">${escapeHtml(report.explanation)}</div>
+    <table style="width:100%;border-collapse:collapse;background:#f9fafb;border-radius:8px;overflow:hidden;margin:0 0 24px;">${rows}</table>
+    <p style="margin:0;color:#52525b;font-size:14px;">Bitte zeitnah im Admin-Bereich prüfen und entscheiden: ${escapeHtml(`${APP_URL}/admin#meldung-${report.id}`)}</p>
+  `);
+  return sendEmail(CONTENT_REPORT_TO, `Meldung ${report.reference}: ${report.categoryLabel}`, html);
+}
+
+/** Entscheidung an die meldende Person (Art. 16 Abs. 5 DSA). */
+export async function sendContentReportDecision(email: string, reference: string, url: string, removed: boolean, reason: string): Promise<boolean> {
+  return sendPlain(email, `Ergebnis deiner Meldung ${reference}`,
+    `Wir haben deine Meldung ${reference} zu folgendem Inhalt geprüft:\n${url}\n\nErgebnis: ${removed ? "Der Inhalt wurde gesperrt." : "Wir haben keinen Verstoß festgestellt, der Inhalt bleibt online."}\n\nBegründung:\n${reason}\n\nDie Entscheidung wurde von einem Menschen getroffen, ohne automatisierte Bewertung. Wenn du nicht einverstanden bist, antworte auf diese E-Mail. Der Rechtsweg bleibt dir unbenommen.\n\nTrichterwerk`);
+}
+
+/** Begründung an den Kunden, dessen Inhalt gesperrt wurde (Art. 17 DSA). */
+export async function sendContentRemovalNotice(email: string, notice: {
+  reference: string; funnelName: string; url: string; categoryLabel: string; reason: string;
+}): Promise<boolean> {
+  return sendPlain(email, `Dein Funnel „${notice.funnelName.replace(/[\r\n]/g, " ").slice(0, 120)}“ wurde gesperrt`,
+    `Wir haben eine Meldung zu deinem Funnel „${notice.funnelName}“ geprüft (Aktenzeichen ${notice.reference}).\n\nBetroffener Inhalt: ${notice.url}\nMaßnahme: Der Funnel wurde offline genommen und kann bis zur Klärung nicht erneut veröffentlicht, dupliziert oder übergeben werden. Deine Inhalte und Leads bleiben in deinem Konto erhalten.\nGemeldete Kategorie: ${notice.categoryLabel}\n\nBegründung:\n${notice.reason}\n\nGrundlage sind die Meldung eines Dritten, unsere Prüfung des Inhalts und unsere Nutzungsbedingungen bzw. das geltende Recht. Die Entscheidung wurde von einem Menschen getroffen, ohne automatisierte Bewertung.\n\nWiderspruch: Antworte auf diese E-Mail und erläutere, warum der Inhalt aus deiner Sicht zulässig ist. Wir prüfen den Widerspruch erneut. Der Rechtsweg bleibt dir unbenommen.\n\nTrichterwerk`);
+}
+
 /**
  * HTML-Escaping für nutzer-/besuchergesteuerte Werte in E-Mail-Templates.
  * Lead-Felder kommen ungefiltert vom öffentlichen Funnel-Formular — ohne

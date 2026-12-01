@@ -38,6 +38,8 @@ const ALLOWLIST = new Set([
   "/reset-password",
   "/verify-email",
   "/nutzungsbedingungen",
+  // Formularseite (Meldeweg, Art. 16 DSA), kein Suchinhalt
+  "/inhalt-melden",
   "/admin",
   "/dashboard",
   "/funnels",
