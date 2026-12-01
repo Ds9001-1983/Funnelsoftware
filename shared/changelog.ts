@@ -18,6 +18,11 @@ export interface ChangelogEntry {
 
 export const changelog: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Alle Daten exportieren und Funnels importieren",
+    text: "Unter Einstellungen → Daten & Export lädst du dein ganzes Konto als ZIP herunter: Funnels, Leads als CSV, Bilder und Vorlagen in offenen Formaten. Funnels aus einem Export spielst du mit einem Klick wieder ein.",
+  },
+  {
     date: "2026-11-30",
     title: "Funnels an Kunden übergeben",
     text: "Agenturen übergeben einen fertig gebauten Funnel per E-Mail-Adresse an das Konto ihres Kunden. Der Kunde nimmt im Dashboard an und erhält eine eigene Kopie mit allen Bildern, ohne Leads und Integrationen.",

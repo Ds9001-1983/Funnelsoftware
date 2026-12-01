@@ -58,6 +58,7 @@ import { verifyDomainDns } from "./domain-verify";
 import { registerWorkspaceRoutes } from "./workspace-routes";
 import { registerFunnelHandoverRoutes } from "./funnel-handover-routes";
 import { registerContentReportRoutes } from "./content-report-routes";
+import { registerAccountExportRoutes } from "./account-export-routes";
 import { registerRecruitingRoutes } from "./recruiting-routes";
 import { registerBuilderLibraryRoutes } from "./builder-library-routes";
 import { registerMediaAsset } from "./builder-library";
@@ -197,6 +198,7 @@ export async function registerRoutes(
   registerWorkspaceRoutes(app);
   registerFunnelHandoverRoutes(app);
   registerContentReportRoutes(app);
+  registerAccountExportRoutes(app);
   registerRecruitingRoutes(app);
   registerRetentionRoutes(app);
   registerBrandStyleRoutes(app);

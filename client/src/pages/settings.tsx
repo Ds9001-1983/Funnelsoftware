@@ -19,6 +19,7 @@ import {
   Check,
   AlertTriangle,
   Sparkles,
+  Database,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/lib/queryClient";
 import { AiConnectionSettings } from "@/components/settings/AiConnectionSettings";
+import { DataExportSettings } from "@/components/settings/DataExportSettings";
 
 function ProfileSettings() {
   const { user, refetchUser } = useAuth();
@@ -1035,7 +1037,7 @@ function ApiKeySettings() {
   );
 }
 
-const SETTINGS_TABS = ["profile", "notifications", "appearance", "billing", "ai", "api"];
+const SETTINGS_TABS = ["profile", "notifications", "appearance", "billing", "ai", "api", "data"];
 
 export default function Settings() {
   useDocumentTitle("Einstellungen");
@@ -1111,6 +1113,10 @@ export default function Settings() {
             <Key className="h-4 w-4" />
             <span className="hidden sm:inline">API</span>
           </TabsTrigger>
+          <TabsTrigger value="data" className="gap-2" data-testid="tab-data">
+            <Database className="h-4 w-4" />
+            <span className="hidden sm:inline">Daten & Export</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile">
@@ -1135,6 +1141,9 @@ export default function Settings() {
         </TabsContent>
         <TabsContent value="api">
           <ApiKeySettings />
+        </TabsContent>
+        <TabsContent value="data">
+          <DataExportSettings />
         </TabsContent>
       </Tabs>
     </div>

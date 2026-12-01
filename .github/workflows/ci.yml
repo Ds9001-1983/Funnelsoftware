@@ -100,7 +100,8 @@ jobs:
           ANALYTICS_RETENTION_TEST_DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
           FUNNEL_HANDOVER_TEST_DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
           CONTENT_REPORT_TEST_DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
-        run: npm run test:run -- server/marketing-consent.integration.test.ts server/recruiting.integration.test.ts server/workspaces.integration.test.ts server/recruiting-mail.integration.test.ts server/funnel-revisions.integration.test.ts server/brand-styles.integration.test.ts server/builder-library.integration.test.ts server/account-files.integration.test.ts server/subject-export.integration.test.ts server/erasure-journal.integration.test.ts server/retention.integration.test.ts server/analytics-retention.integration.test.ts server/platform-retention.integration.test.ts server/funnel-handover.integration.test.ts server/content-reports.integration.test.ts scripts/migrate.test.mjs deploy/domain-provisioner.test.mjs
+          ACCOUNT_EXPORT_TEST_DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+        run: npm run test:run -- server/marketing-consent.integration.test.ts server/recruiting.integration.test.ts server/workspaces.integration.test.ts server/recruiting-mail.integration.test.ts server/funnel-revisions.integration.test.ts server/brand-styles.integration.test.ts server/builder-library.integration.test.ts server/account-files.integration.test.ts server/subject-export.integration.test.ts server/erasure-journal.integration.test.ts server/retention.integration.test.ts server/analytics-retention.integration.test.ts server/platform-retention.integration.test.ts server/funnel-handover.integration.test.ts server/content-reports.integration.test.ts server/account-export.integration.test.ts scripts/migrate.test.mjs deploy/domain-provisioner.test.mjs
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
