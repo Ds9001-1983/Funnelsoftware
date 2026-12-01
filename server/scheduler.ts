@@ -12,7 +12,9 @@
 
 import { accountErasurePending } from "./erasure-journal";
 import { purgeFunnelHandovers } from "./funnel-handovers";
-import { purgeContentReports } from "./content-reports";
+import { markOwnerNotified, pendingOwnerNotices, purgeContentReports } from "./content-reports";
+import { sendContentRemovalNotice } from "./email";
+import { categoryLabel } from "@shared/content-report";
 import { removeSupportFile } from "./account-files";
 import { storage } from "./storage";
 import { purgeMarketingConsentProofs } from "./marketing-consent";
@@ -153,6 +155,16 @@ export async function tick(): Promise<void> {
     // Abmeldung ist noch nicht vorhanden. Cookie-Consent genügt dafür nicht.
     ["Fehlermeldungs-Aufbewahrung", () => runBugReportRetentionJob()],
     ["Einwilligungs-Aufbewahrung", () => purgeMarketingConsentProofs()],
+    ["Sperr-Begründungen nachsenden", async () => {
+      // Art. 17 DSA: gescheiterte Begründungen an Kunden erneut zustellen.
+      for (const notice of await pendingOwnerNotices()) {
+        const sent = await sendContentRemovalNotice(notice.ownerEmail, {
+          reference: notice.reference, funnelName: notice.funnelName, url: notice.reportedUrl,
+          categoryLabel: categoryLabel(notice.category), reason: notice.decisionNote ?? "",
+        }).catch(() => false);
+        if (sent) await markOwnerNotified(notice.id);
+      }
+    }],
     ["Meldungs-Aufbewahrung", async () => {
       const deleted = await purgeContentReports();
       if (deleted) console.log(`[scheduler] Inhaltsmeldungen: ${deleted} entschiedene Meldungen gelöscht`);

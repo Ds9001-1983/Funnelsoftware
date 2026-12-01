@@ -5,8 +5,9 @@ import { categoryLabel, createContentReportSchema, decideContentReportSchema } f
 import { isAdmin, isAuthenticated } from "./auth";
 import { sendContentRemovalNotice, sendContentReportDecision, sendContentReportNotification, sendContentReportReceipt } from "./email";
 import {
-  ContentReportError, createContentReport, decideContentReport, listContentReports, markOwnerNotified,
+  ContentReportError, createContentReport, decideContentReport, listContentReports, markOwnerNotified, receiptAllowed,
 } from "./content-reports";
+import { randomInt } from "node:crypto";
 import { db } from "./db";
 import { and, eq, isNull } from "drizzle-orm";
 import { funnels, users } from "@shared/schema";
@@ -47,6 +48,10 @@ async function funnelContext(funnelId: number | null) {
 /** Meldeweg für rechtswidrige Inhalte (Art. 16/17 DSA): öffentlich melden, im Admin entscheiden. */
 export function registerContentReportRoutes(app: Express) {
   app.post("/api/public/content-reports", reportLimiter, handle("Meldung anlegen", async (req, res) => {
+    // Honigtopf: Bots bekommen eine scheinbare Bestätigung, gespeichert wird nichts.
+    if (typeof req.body?.website === "string" && req.body.website.length > 0) {
+      return res.status(201).json({ reference: `TW-${String(randomInt(10 ** 7, 10 ** 8))}` });
+    }
     const input = createContentReportSchema.parse(req.body);
     const report = await createContentReport({
       url: input.url, category: input.category, explanation: input.explanation, name: input.name, email: input.email,
@@ -60,7 +65,10 @@ export function registerContentReportRoutes(app: Express) {
         funnelName: funnel?.name, ownerEmail: funnel?.ownerEmail,
       }),
     ];
-    if (report.reporterEmail) mails.push(sendContentReportReceipt(report.reporterEmail, report.reference, report.reportedUrl));
+    // Bestätigung ohne Link und je Adresse begrenzt: keine Mails an Dritte auf Zuruf.
+    if (report.reporterEmail && await receiptAllowed(report.reporterEmail)) {
+      mails.push(sendContentReportReceipt(report.reporterEmail, report.reference));
+    }
     const results = await Promise.allSettled(mails);
     if (results.some((r) => r.status === "rejected")) console.error("[Meldungen] Benachrichtigung fehlgeschlagen");
     res.status(201).json({ reference: report.reference });
@@ -77,18 +85,20 @@ export function registerContentReportRoutes(app: Express) {
   app.patch("/api/admin/content-reports/:id", isAuthenticated, isAdmin, handle("Meldung entscheiden", async (req, res) => {
     const id = positiveId.parse(req.params.id);
     const decision = decideContentReportSchema.parse(req.body);
-    const { report, funnel, unpublished } = await decideContentReport(id, decision);
+    const { report, funnel, unpublished, changed } = await decideContentReport(id, decision);
     let reporterNotified = false;
-    let ownerNotified = false;
+    let ownerNotified: boolean | null = null;
     const reason = report.decisionNote ?? "";
-    if (report.status !== "in_review" && decision.notifyReporter && report.reporterEmail) {
+    if (changed && report.status !== "in_review" && decision.notifyReporter && report.reporterEmail) {
       reporterNotified = await sendContentReportDecision(report.reporterEmail, report.reference, report.reportedUrl, report.status === "removed", reason)
         .catch(() => false);
     }
-    if (report.status === "removed" && decision.notifyOwner && funnel) {
+    // Art. 17 DSA: Die Begründung an den Kunden ist Pflicht. Scheitert der Versand,
+    // wiederholt der Scheduler ihn (pendingOwnerNotices).
+    if (report.status === "removed" && funnel && !report.ownerNotifiedAt) {
       ownerNotified = await sendContentRemovalNotice(funnel.ownerEmail, {
         reference: report.reference, funnelName: funnel.name, url: report.reportedUrl,
-        categoryLabel: categoryLabel(report.category), reason, unpublished,
+        categoryLabel: categoryLabel(report.category), reason,
       }).catch(() => false);
       if (ownerNotified) await markOwnerNotified(report.id);
     }

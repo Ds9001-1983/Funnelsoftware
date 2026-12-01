@@ -112,32 +112,34 @@ function ContentReportDialog({ report, onClose }: { report: AdminContentReport |
   const { toast } = useToast();
   const [status, setStatus] = useState<DecisionStatus>("in_review");
   const [note, setNote] = useState("");
-  const [unpublish, setUnpublish] = useState(false);
   const [notifyReporter, setNotifyReporter] = useState(true);
-  const [notifyOwner, setNotifyOwner] = useState(true);
 
   useEffect(() => {
     if (!report) return;
     setStatus(report.status === "received" ? "in_review" : report.status);
     setNote(report.decisionNote ?? "");
-    setUnpublish(false);
     setNotifyReporter(true);
-    setNotifyOwner(true);
   }, [report]);
 
   const decide = useMutation({
     mutationFn: async () => (await apiRequest("PATCH", `/api/admin/content-reports/${report!.id}`, {
-      status, decisionNote: note, unpublishFunnel: status === "removed" && unpublish,
-      notifyReporter, notifyOwner,
-    })).json() as Promise<{ unpublished: boolean; reporterNotified: boolean; ownerNotified: boolean }>,
+      status, decisionNote: note, notifyReporter,
+    })).json() as Promise<{ status: ContentReportStatus; unpublished: boolean; reporterNotified: boolean; ownerNotified: boolean | null }>,
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/content-reports"] });
       const parts = [
-        result.unpublished ? "Funnel offline genommen" : null,
+        result.status === "removed" ? (result.unpublished ? "Funnel offline genommen und gesperrt" : "Funnel gesperrt") : null,
         result.reporterNotified ? "meldende Person informiert" : null,
         result.ownerNotified ? "Kunde informiert" : null,
       ].filter(Boolean);
       toast({ title: "Entscheidung gespeichert", description: parts.length ? parts.join(", ") + "." : undefined });
+      if (result.ownerNotified === false) {
+        toast({
+          title: "Kunde noch nicht informiert",
+          description: "Die Begründung konnte nicht zugestellt werden. Sie wird automatisch stündlich erneut versendet.",
+          variant: "destructive",
+        });
+      }
       onClose();
     },
     onError: (error: Error) => toast({ title: "Speichern nicht möglich", description: error.message, variant: "destructive" }),
@@ -165,7 +167,7 @@ function ContentReportDialog({ report, onClose }: { report: AdminContentReport |
               <p className="break-all"><strong>Adresse:</strong>{" "}
                 <a className="underline" href={report.reportedUrl} target="_blank" rel="noopener noreferrer nofollow">{report.reportedUrl}</a>
               </p>
-              <p><strong>Funnel:</strong> {report.funnel ? `${report.funnel.name} · Kunde ${report.funnel.ownerEmail} · Status ${report.funnel.status}` : "nicht zugeordnet (Adresse prüfen)"}</p>
+              <p><strong>Funnel:</strong> {report.funnel ? `${report.funnel.name} · Kunde ${report.funnel.ownerEmail} · Status ${report.funnel.status}${report.funnel.blocked ? " · gesperrt" : ""}` : "nicht zugeordnet (Adresse prüfen)"}</p>
               <p><strong>Meldende Person:</strong> {report.reporterEmail ? `${report.reporterName ?? ""} (${report.reporterEmail})` : "anonym"}</p>
               <div className="rounded-md border bg-muted/30 p-3 whitespace-pre-wrap break-words">{report.explanation}</div>
             </div>
@@ -183,11 +185,15 @@ function ContentReportDialog({ report, onClose }: { report: AdminContentReport |
                 <Textarea id="report-decision" rows={5} value={note} onChange={(e) => setNote(e.target.value)}
                   placeholder="Welche Tatsachen und welche Rechtsgrundlage bzw. Regel führen zur Entscheidung? Der Text geht an die meldende Person und bei einer Sperrung an den Kunden." />
               </div>
-              {status === "removed" && report.funnel && (
-                <div className="flex items-center gap-2">
-                  <Checkbox id="report-unpublish" checked={unpublish} onCheckedChange={(v) => setUnpublish(v === true)} />
-                  <Label htmlFor="report-unpublish" className="font-normal">Funnel offline nehmen (Status Entwurf, Inhalte und Leads bleiben erhalten)</Label>
-                </div>
+              {status === "removed" && (
+                <p className="text-sm text-muted-foreground" data-testid="text-removal-effect">
+                  {report.funnel
+                    ? "„Gesperrt“ nimmt den Funnel offline und verhindert erneutes Veröffentlichen, Duplizieren und Übergeben. Inhalte und Leads bleiben beim Kunden. Der Kunde erhält automatisch die Begründung mit Widerspruchsmöglichkeit."
+                    : "Diese Adresse ist keinem bei uns gehosteten Funnel zugeordnet. Sperren ist nur für gehostete Funnels möglich."}
+                </p>
+              )}
+              {status === "rejected" && report.funnel?.blocked && (
+                <p className="text-sm text-muted-foreground">„Kein Verstoß“ hebt eine bestehende Sperre auf. Der Kunde kann den Funnel danach selbst wieder veröffentlichen.</p>
               )}
               {decided && report.reporterEmail && (
                 <div className="flex items-center gap-2">
@@ -195,16 +201,10 @@ function ContentReportDialog({ report, onClose }: { report: AdminContentReport |
                   <Label htmlFor="report-notify-reporter" className="font-normal">Meldende Person über die Entscheidung informieren</Label>
                 </div>
               )}
-              {status === "removed" && report.funnel && (
-                <div className="flex items-center gap-2">
-                  <Checkbox id="report-notify-owner" checked={notifyOwner} onCheckedChange={(v) => setNotifyOwner(v === true)} />
-                  <Label htmlFor="report-notify-owner" className="font-normal">Kunden mit Begründung und Widerspruchsmöglichkeit informieren</Label>
-                </div>
-              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>Abbrechen</Button>
-              <Button onClick={() => decide.mutate()} disabled={decide.isPending || (decided && note.trim().length < 20)} data-testid="button-decide-report">
+              <Button onClick={() => decide.mutate()} disabled={decide.isPending || (decided && note.trim().length < 20) || (status === "removed" && !report.funnel)} data-testid="button-decide-report">
                 {decide.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Speichern
               </Button>

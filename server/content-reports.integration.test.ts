@@ -88,13 +88,24 @@ describe.skipIf(!connection)("Meldungen rechtswidriger Inhalte", () => {
   it("sperrt bei Verstoß und nimmt den Funnel offline, ohne Inhalte zu löschen", async () => {
     const f = await fixture();
     const row = await report(`https://trichterwerk.de/f/${f.published.slug}`);
-    const review = await api.decideContentReport(row.id, { status: "in_review", unpublishFunnel: false });
+    const review = await api.decideContentReport(row.id, { status: "in_review" });
     expect(review.report).toMatchObject({ status: "in_review", decidedAt: null });
-    const result = await api.decideContentReport(row.id, { status: "removed", decisionNote: "Eindeutige Phishing-Seite einer Bank.", unpublishFunnel: true });
-    expect(result).toMatchObject({ unpublished: true, funnel: { id: f.published.id, ownerEmail: f.owner.email } });
+    const result = await api.decideContentReport(row.id, { status: "removed", decisionNote: "Eindeutige Phishing-Seite einer Bank." });
+    expect(result).toMatchObject({ unpublished: true, changed: true, funnel: { id: f.published.id, ownerEmail: f.owner.email } });
     expect(result.report.decidedAt).not.toBeNull();
     const [after] = await database.db.select().from(funnels).where(eq(funnels.id, f.published.id));
     expect(after).toMatchObject({ status: "draft", name: "Gemeldeter Funnel", deletedAt: null });
+    expect(after.moderationBlockedAt).not.toBeNull();
+    // Dieselbe Entscheidung erneut: abgelehnt, keine zweite Mail.
+    await expect(api.decideContentReport(row.id, { status: "removed", decisionNote: "Eindeutige Phishing-Seite einer Bank." })).rejects.toMatchObject({ status: 409 });
+    // Die Begründung an den Kunden steht aus, bis sie zugestellt ist.
+    expect((await api.pendingOwnerNotices()).some((n) => n.id === row.id)).toBe(true);
+    await api.markOwnerNotified(row.id);
+    expect((await api.pendingOwnerNotices()).some((n) => n.id === row.id)).toBe(false);
+    // Nach Widerspruch: „Kein Verstoß“ hebt die Sperre auf, der Funnel bleibt Entwurf.
+    await api.decideContentReport(row.id, { status: "rejected", decisionNote: "Nach Widerspruch geprüft: zulässiges Angebot." });
+    const [cleared] = await database.db.select().from(funnels).where(eq(funnels.id, f.published.id));
+    expect(cleared).toMatchObject({ status: "draft", moderationBlockedAt: null });
     expect((await api.listContentReports("decided", 100)).reports.some((r) => r.id === row.id)).toBe(true);
     expect((await api.listContentReports("open", 100)).reports.some((r) => r.id === row.id)).toBe(false);
   });
@@ -102,13 +113,15 @@ describe.skipIf(!connection)("Meldungen rechtswidriger Inhalte", () => {
   it("lässt bei Ablehnung den Funnel online und verweigert Offline-Nehmen ohne Zuordnung", async () => {
     const f = await fixture();
     const row = await report(`https://trichterwerk.de/f/${f.published.slug}`);
-    await api.decideContentReport(row.id, { status: "rejected", decisionNote: "Zulässige Werbung, kein Verstoß erkennbar.", unpublishFunnel: false });
+    await api.decideContentReport(row.id, { status: "rejected", decisionNote: "Zulässige Werbung, kein Verstoß erkennbar." });
     const [after] = await database.db.select().from(funnels).where(eq(funnels.id, f.published.id));
     expect(after.status).toBe("published");
     const loose = await report("https://irgendwo.example.test/seite");
-    await expect(api.decideContentReport(loose.id, { status: "removed", decisionNote: "Verstoß, aber nicht bei uns gehostet.", unpublishFunnel: true }))
+    await expect(api.decideContentReport(loose.id, { status: "removed", decisionNote: "Verstoß, aber nicht bei uns gehostet." }))
       .rejects.toMatchObject({ status: 409 });
-    await expect(api.decideContentReport(999_999_999, { status: "in_review", unpublishFunnel: false })).rejects.toMatchObject({ status: 404 });
+    const [still] = await database.db.select().from(funnels).where(eq(funnels.id, f.published.id));
+    expect(still.moderationBlockedAt).toBeNull();
+    await expect(api.decideContentReport(999_999_999, { status: "in_review" })).rejects.toMatchObject({ status: 404 });
   });
 
   it("löscht entschiedene Meldungen nach 12 Monaten, offene nie", async () => {
@@ -123,6 +136,25 @@ describe.skipIf(!connection)("Meldungen rechtswidriger Inhalte", () => {
     await api.purgeContentReports();
     const left = await database.db.select({ id: contentReports.id }).from(contentReports).where(inArray(contentReports.id, [decided.id, open.id, fresh.id]));
     expect(left.map((r) => r.id).sort()).toEqual([open.id, fresh.id].sort());
+  });
+
+  it("anonymisiert unbearbeitete Meldungen nach 24 Monaten, statt sie zu löschen", async () => {
+    const f = await fixture();
+    const row = await report(`https://trichterwerk.de/f/${f.published.slug}`);
+    await database.db.update(contentReports).set({ createdAt: new Date(Date.now() - 731 * 24 * 60 * 60 * 1000) }).where(eq(contentReports.id, row.id));
+    await api.purgeContentReports();
+    const [kept] = await database.db.select().from(contentReports).where(eq(contentReports.id, row.id));
+    expect(kept).toMatchObject({ status: "received", reporterName: null, reporterEmail: null, explanation: row.explanation });
+  });
+
+  it("speichert nur Herkunft und Pfad und begrenzt Bestätigungen je Adresse", async () => {
+    const f = await fixture();
+    const row = await report(`https://trichterwerk.de/f/${f.published.slug}?email=privat@example.test#x`, { email: `limit-${f.suffix}@example.test` });
+    expect(row.reportedUrl).toBe(`https://trichterwerk.de/f/${f.published.slug}`);
+    expect(row.funnelId).toBe(f.published.id);
+    expect(await api.receiptAllowed(`limit-${f.suffix}@example.test`)).toBe(true);
+    for (let i = 0; i < 3; i++) await report("https://irgendwo.example.test/", { email: `limit-${f.suffix}@example.test` });
+    expect(await api.receiptAllowed(`limit-${f.suffix}@example.test`)).toBe(false);
   });
 
   it("behält die Meldung, wenn der Funnel später gelöscht wird", async () => {

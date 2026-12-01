@@ -187,6 +187,9 @@ export const funnels = pgTable("funnels", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   deletedAt: timestamp("deleted_at"),
+  // Nach einer begründeten Meldung gesperrt (Art. 16/17 DSA): nicht veröffentlichbar,
+  // nicht duplizierbar oder übergebbar, bis die Sperre im Admin aufgehoben wird.
+  moderationBlockedAt: timestamp("moderation_blocked_at"),
 }, (table) => [
   index("funnels_user_id_idx").on(table.userId),
   index("funnels_slug_idx").on(table.slug),
@@ -1255,6 +1258,7 @@ export const funnelSchema = z.object({
   editVersion: z.number().int().nonnegative().optional(),
   editorProtocol: z.boolean().optional(),
   publishedRevisionId: z.number().int().positive().nullable().optional(),
+  moderationBlockedAt: z.string().nullable().optional(),
   pages: z.array(funnelPageSchema),
   theme: themeSchema,
   // A/B Tests

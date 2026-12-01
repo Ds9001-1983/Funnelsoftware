@@ -56,19 +56,19 @@ export const CONTENT_REPORT_STATUS_LABEL: Record<ContentReportStatus, string> = 
   rejected: "Kein Verstoß",
 };
 
+/**
+ * „Gesperrt“ nimmt den zugeordneten Funnel immer offline und sperrt ihn gegen
+ * erneutes Veröffentlichen; der Kunde erhält zwingend die Begründung (Art. 17 DSA).
+ * „Kein Verstoß“ hebt eine bestehende Sperre wieder auf.
+ */
 export const decideContentReportSchema = z.object({
   status: z.enum(["in_review", "removed", "rejected"]),
   /** Begründung; geht an meldende Person und bei Sperrung an den Kunden. */
   decisionNote: z.string().trim().max(5000).optional().transform((v) => v || undefined),
-  unpublishFunnel: z.boolean().default(false),
   notifyReporter: z.boolean().default(true),
-  notifyOwner: z.boolean().default(true),
 }).strict().superRefine((data, ctx) => {
   if (data.status !== "in_review" && (!data.decisionNote || data.decisionNote.length < 20)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["decisionNote"], message: "Bitte begründe die Entscheidung (mindestens 20 Zeichen)." });
-  }
-  if (data.unpublishFunnel && data.status !== "removed") {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["unpublishFunnel"], message: "Offline nehmen nur bei der Entscheidung „Gesperrt“." });
   }
 });
 
@@ -84,7 +84,7 @@ export interface AdminContentReport {
   decisionNote: string | null;
   decidedAt: string | null;
   createdAt: string;
-  funnel: { id: number; name: string; status: string; ownerEmail: string } | null;
+  funnel: { id: number; name: string; status: string; ownerEmail: string; blocked: boolean } | null;
 }
 
 /** Plattform-Hosts, unter denen Funnels als /f/<slug|uuid> erreichbar sind. */

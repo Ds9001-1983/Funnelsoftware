@@ -69,6 +69,7 @@ export async function writeFunnel(id: number, userId: number, updates: Partial<F
     candidate.documentVersion = requiredVersion;
     const content = snapshot(candidate);
     if (control.publish) {
+      if (current.moderationBlockedAt) throw new FunnelWriteError(403, "Dieser Funnel wurde nach einer Meldung gesperrt und kann nicht veröffentlicht werden. Details stehen in unserer E-Mail an dich; antworte darauf für einen Widerspruch.", "MODERATION_BLOCKED");
       const [owner] = await tx.select().from(users).where(and(eq(users.id, userId), sql`${users.deletedAt} IS NULL`));
       if (!owner?.emailVerifiedAt) throw new FunnelWriteError(403, "Bitte bestätige zuerst deine E-Mail-Adresse.", "EMAIL_NOT_VERIFIED");
       if (!hasProFeatures(owner) && current.status !== "published") {

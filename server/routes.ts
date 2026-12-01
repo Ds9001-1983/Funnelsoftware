@@ -1292,6 +1292,9 @@ export async function registerRoutes(
       if (!original) {
         return res.status(404).json({ error: "Funnel nicht gefunden" });
       }
+      if (original.moderationBlockedAt) {
+        return res.status(403).json({ error: "Dieser Funnel wurde nach einer Meldung gesperrt und kann nicht dupliziert werden.", code: "MODERATION_BLOCKED" });
+      }
 
       if (!documentVersionSchema.safeParse(original.documentVersion ?? 1).success) {
         return res.status(409).json({ error: "Dieses Dokument benötigt eine neuere Editorversion.", code: "EDITOR_UPDATE_REQUIRED" });

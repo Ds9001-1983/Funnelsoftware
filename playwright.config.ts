@@ -33,7 +33,14 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: ["**/recruiting-*.spec.ts", "**/kanban-usability.spec.ts", "**/account-deletion.spec.ts", "**/subject-export.spec.ts", "**/retention.spec.ts", "**/analytics-retention.spec.ts", "**/publication-legal.spec.ts", "**/platform-privacy.spec.ts"],
+      testIgnore: ["**/recruiting-*.spec.ts", "**/kanban-usability.spec.ts", "**/funnel-handover.spec.ts", "**/content-report.spec.ts", "**/account-deletion.spec.ts", "**/subject-export.spec.ts", "**/retention.spec.ts", "**/analytics-retention.spec.ts", "**/publication-legal.spec.ts", "**/platform-privacy.spec.ts"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Eigener Serverlauf: Diese Specs registrieren mehrere Konten (Agentur/Kunde,
+      // Besucher/Admin) und blieben sonst nicht unter dem echten Auth-Limit.
+      name: "accounts",
+      testMatch: ["**/funnel-handover.spec.ts", "**/content-report.spec.ts"],
       use: { ...devices["Desktop Chrome"] },
     },
     {

@@ -590,6 +590,7 @@ export class DatabaseStorage implements IStorage {
       leads: funnel.leads,
       createdAt: funnel.createdAt.toISOString(),
       updatedAt: funnel.updatedAt.toISOString(),
+      moderationBlockedAt: funnel.moderationBlockedAt?.toISOString() ?? null,
     };
   }
 

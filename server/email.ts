@@ -192,9 +192,11 @@ async function sendPlain(recipient: string, subject: string, body: string): Prom
 }
 
 /** Eingangsbestätigung an die meldende Person (Art. 16 Abs. 4 DSA). */
-export async function sendContentReportReceipt(email: string, reference: string, url: string): Promise<boolean> {
+export async function sendContentReportReceipt(email: string, reference: string): Promise<boolean> {
+  // Bewusst ohne die gemeldete Adresse: Die Mail geht an eine nicht bestätigte Adresse
+  // und darf nicht als Träger fremder Links dienen.
   return sendPlain(email, `Deine Meldung ${reference} ist eingegangen`,
-    `Vielen Dank für deine Meldung zu folgendem Inhalt:\n${url}\n\nAktenzeichen: ${reference}\n\nWir prüfen die Meldung sorgfältig und ohne automatisierte Entscheidung. Über das Ergebnis informieren wir dich per E-Mail. Rückfragen beantworten wir unter Angabe des Aktenzeichens.\n\nTrichterwerk`);
+    `Vielen Dank für deine Meldung über trichterwerk.de/inhalt-melden.\n\nAktenzeichen: ${reference}\n\nWir prüfen die Meldung sorgfältig und ohne automatisierte Entscheidung. Über das Ergebnis informieren wir dich per E-Mail. Rückfragen beantworten wir unter Angabe des Aktenzeichens.\n\nTrichterwerk`);
 }
 
 /** Benachrichtigung an den Betreiber mit allen Angaben. */
@@ -228,10 +230,10 @@ export async function sendContentReportDecision(email: string, reference: string
 
 /** Begründung an den Kunden, dessen Inhalt gesperrt wurde (Art. 17 DSA). */
 export async function sendContentRemovalNotice(email: string, notice: {
-  reference: string; funnelName: string; url: string; categoryLabel: string; reason: string; unpublished: boolean;
+  reference: string; funnelName: string; url: string; categoryLabel: string; reason: string;
 }): Promise<boolean> {
   return sendPlain(email, `Dein Funnel „${notice.funnelName.replace(/[\r\n]/g, " ").slice(0, 120)}“ wurde gesperrt`,
-    `Wir haben eine Meldung zu deinem Funnel „${notice.funnelName}“ geprüft (Aktenzeichen ${notice.reference}).\n\nBetroffener Inhalt: ${notice.url}\nMaßnahme: ${notice.unpublished ? "Der Funnel wurde offline genommen (Status Entwurf). Deine Inhalte und Leads bleiben in deinem Konto erhalten." : "Der gemeldete Inhalt wurde gesperrt."}\nGemeldete Kategorie: ${notice.categoryLabel}\n\nBegründung:\n${notice.reason}\n\nGrundlage sind die Meldung eines Dritten, unsere Prüfung des Inhalts und unsere Nutzungsbedingungen bzw. das geltende Recht. Die Entscheidung wurde von einem Menschen getroffen, ohne automatisierte Bewertung.\n\nWiderspruch: Antworte auf diese E-Mail und erläutere, warum der Inhalt aus deiner Sicht zulässig ist. Wir prüfen den Widerspruch erneut. Der Rechtsweg bleibt dir unbenommen.\n\nTrichterwerk`);
+    `Wir haben eine Meldung zu deinem Funnel „${notice.funnelName}“ geprüft (Aktenzeichen ${notice.reference}).\n\nBetroffener Inhalt: ${notice.url}\nMaßnahme: Der Funnel wurde offline genommen und kann bis zur Klärung nicht erneut veröffentlicht, dupliziert oder übergeben werden. Deine Inhalte und Leads bleiben in deinem Konto erhalten.\nGemeldete Kategorie: ${notice.categoryLabel}\n\nBegründung:\n${notice.reason}\n\nGrundlage sind die Meldung eines Dritten, unsere Prüfung des Inhalts und unsere Nutzungsbedingungen bzw. das geltende Recht. Die Entscheidung wurde von einem Menschen getroffen, ohne automatisierte Bewertung.\n\nWiderspruch: Antworte auf diese E-Mail und erläutere, warum der Inhalt aus deiner Sicht zulässig ist. Wir prüfen den Widerspruch erneut. Der Rechtsweg bleibt dir unbenommen.\n\nTrichterwerk`);
 }
 
 /**

@@ -482,7 +482,8 @@ export default function PublicFunnelView() {
                 Absolut, damit es auf Kundendomains auf trichterwerk.de zeigt. */}
             {!isPreviewMode && (
               <a
-                href={`${SITE_ORIGIN}/inhalt-melden?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href.split("#")[0] : "")}`}
+                // Nur Herkunft und Pfad: Parameter (z. B. vorausgefüllte E-Mail) gehören nicht in die Meldung.
+                href={`${SITE_ORIGIN}/inhalt-melden?url=${encodeURIComponent(typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}` : "")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline underline-offset-2 hover:opacity-80"

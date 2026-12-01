@@ -16,3 +16,4 @@ CREATE TABLE IF NOT EXISTS content_reports (
 CREATE UNIQUE INDEX IF NOT EXISTS content_reports_reference_idx ON content_reports(reference);
 CREATE INDEX IF NOT EXISTS content_reports_status_idx ON content_reports(status, created_at);
 CREATE INDEX IF NOT EXISTS content_reports_funnel_idx ON content_reports(funnel_id);
+ALTER TABLE funnels ADD COLUMN IF NOT EXISTS moderation_blocked_at timestamp;

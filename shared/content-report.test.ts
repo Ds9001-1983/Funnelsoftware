@@ -44,11 +44,12 @@ describe("Meldung: Entscheidung", () => {
     expect(decideContentReportSchema.safeParse({ status: "rejected", decisionNote: "kurz" }).success).toBe(false);
     expect(decideContentReportSchema.safeParse({ status: "in_review" }).success).toBe(true);
     expect(decideContentReportSchema.parse({ status: "removed", decisionNote: "Phishing-Seite einer Bank, eindeutig rechtswidrig." }))
-      .toMatchObject({ unpublishFunnel: false, notifyReporter: true, notifyOwner: true });
+      .toEqual({ status: "removed", decisionNote: "Phishing-Seite einer Bank, eindeutig rechtswidrig.", notifyReporter: true });
   });
 
-  it("erlaubt Offline-Nehmen nur bei Sperrung", () => {
-    expect(decideContentReportSchema.safeParse({ status: "rejected", decisionNote: "Kein Verstoß erkennbar, zulässige Werbung.", unpublishFunnel: true }).success).toBe(false);
+  it("kennt keine abwählbare Kundenbenachrichtigung und kein optionales Offline-Nehmen mehr", () => {
+    expect(decideContentReportSchema.safeParse({ status: "removed", decisionNote: "Phishing-Seite einer Bank, eindeutig.", notifyOwner: false }).success).toBe(false);
+    expect(decideContentReportSchema.safeParse({ status: "removed", decisionNote: "Phishing-Seite einer Bank, eindeutig.", unpublishFunnel: false }).success).toBe(false);
   });
 });
 

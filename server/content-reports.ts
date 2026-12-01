@@ -17,6 +17,10 @@ export class ContentReportError extends Error {
 
 /** Entschiedene Meldungen werden nach dieser Frist gelöscht. */
 export const CONTENT_REPORT_RETENTION_DAYS = 365;
+/** Kontaktdaten unbearbeiteter Meldungen werden nach dieser Frist entfernt. */
+export const OPEN_REPORT_ANONYMIZE_DAYS = 730;
+/** Höchstens so viele Eingangsbestätigungen je Adresse und Tag (Schutz vor Missbrauch). */
+export const MAX_RECEIPTS_PER_EMAIL_PER_DAY = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Ohne leicht verwechselbare Zeichen (0/O, 1/I/L).
 const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -48,7 +52,27 @@ export interface NewContentReport {
   email?: string;
 }
 
+/** Nur Herkunft und Pfad speichern: Abfrageparameter tragen oft personenbezogene Daten. */
+export function normalizeReportedUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return raw;
+  }
+}
+
+/** Ob an diese Adresse heute noch eine Eingangsbestätigung gehen darf. */
+export async function receiptAllowed(email: string): Promise<boolean> {
+  const [{ recent }] = await db.select({ recent: sql<number>`count(*)::int` }).from(contentReports).where(and(
+    eq(contentReports.reporterEmail, email), sql`${contentReports.createdAt} > now() - interval '24 hours'`,
+  ));
+  // Die gerade gespeicherte Meldung zählt mit.
+  return recent <= MAX_RECEIPTS_PER_EMAIL_PER_DAY;
+}
+
 export async function createContentReport(input: NewContentReport) {
+  input = { ...input, url: normalizeReportedUrl(input.url) };
   const funnelId = await resolveReportedFunnel(input.url);
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -71,7 +95,7 @@ export async function createContentReport(input: NewContentReport) {
 
 function toAdmin(row: {
   report: typeof contentReports.$inferSelect;
-  funnelName: string | null; funnelStatus: string | null; ownerEmail: string | null;
+  funnelName: string | null; funnelStatus: string | null; ownerEmail: string | null; funnelBlocked: Date | null;
 }): AdminContentReport {
   const r = row.report;
   return {
@@ -87,7 +111,7 @@ function toAdmin(row: {
     decidedAt: r.decidedAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
     funnel: r.funnelId && row.funnelName !== null
-      ? { id: r.funnelId, name: row.funnelName, status: row.funnelStatus ?? "draft", ownerEmail: row.ownerEmail ?? "" }
+      ? { id: r.funnelId, name: row.funnelName, status: row.funnelStatus ?? "draft", ownerEmail: row.ownerEmail ?? "", blocked: !!row.funnelBlocked }
       : null,
   };
 }
@@ -97,6 +121,7 @@ function selectReports() {
     report: contentReports,
     funnelName: funnels.name,
     funnelStatus: funnels.status,
+    funnelBlocked: funnels.moderationBlockedAt,
     ownerEmail: users.email,
   }).from(contentReports)
     .leftJoin(funnels, and(eq(funnels.id, contentReports.funnelId), isNull(funnels.deletedAt)))
@@ -115,42 +140,66 @@ export async function listContentReports(filter: "open" | "decided" | "all", lim
 export interface Decision {
   status: "in_review" | "removed" | "rejected";
   decisionNote?: string;
-  unpublishFunnel: boolean;
 }
 
 /**
- * Hält die Entscheidung fest und nimmt den Funnel auf Wunsch offline.
- * Liefert, was für die Benachrichtigungen gebraucht wird.
+ * Hält die Entscheidung fest. „Gesperrt“ nimmt den Funnel offline und sperrt
+ * ihn gegen erneutes Veröffentlichen; „Kein Verstoß“ hebt eine Sperre auf.
+ * Dieselbe Entscheidung zweimal ist ein Fehler (keine doppelten Mails).
  */
 export async function decideContentReport(id: number, decision: Decision) {
   return db.transaction(async (tx) => {
     const [current] = await tx.select().from(contentReports).where(eq(contentReports.id, id)).for("update");
     if (!current) throw new ContentReportError(404, "Meldung nicht gefunden");
-    let unpublished = false;
+    if (current.status === decision.status && decision.status !== "in_review") {
+      throw new ContentReportError(409, "Die Meldung ist bereits so entschieden.");
+    }
     let funnel: { id: number; name: string; ownerEmail: string } | null = null;
+    let unpublished = false;
     if (current.funnelId) {
-      const [row] = await tx.select({ id: funnels.id, name: funnels.name, status: funnels.status, ownerEmail: users.email })
-        .from(funnels).innerJoin(users, eq(users.id, funnels.userId))
+      const [row] = await tx.select({
+        id: funnels.id, name: funnels.name, status: funnels.status, blocked: funnels.moderationBlockedAt, ownerEmail: users.email,
+      }).from(funnels).innerJoin(users, eq(users.id, funnels.userId))
         .where(and(eq(funnels.id, current.funnelId), isNull(funnels.deletedAt))).for("update", { of: funnels });
       if (row) {
         funnel = { id: row.id, name: row.name, ownerEmail: row.ownerEmail };
-        if (decision.unpublishFunnel && row.status === "published") {
-          await tx.update(funnels).set({ status: "draft", updatedAt: new Date() }).where(eq(funnels.id, row.id));
-          unpublished = true;
+        if (decision.status === "removed") {
+          unpublished = row.status === "published";
+          await tx.update(funnels).set({ status: row.status === "published" ? "draft" : row.status, moderationBlockedAt: new Date(), updatedAt: new Date() })
+            .where(eq(funnels.id, row.id));
+        } else if (decision.status === "rejected" && row.blocked) {
+          await tx.update(funnels).set({ moderationBlockedAt: null, updatedAt: new Date() }).where(eq(funnels.id, row.id));
         }
       }
     }
-    if (decision.unpublishFunnel && !funnel) {
-      throw new ContentReportError(409, "Zu dieser Meldung gibt es keinen zugeordneten Funnel, der offline genommen werden kann.");
+    if (decision.status === "removed" && !funnel) {
+      throw new ContentReportError(409, "Zu dieser Meldung gibt es keinen bei uns gehosteten Funnel. Wähle „Kein Verstoß“ oder prüfe die Adresse.");
     }
-    const decided = decision.status !== "in_review";
+    const changed = current.status !== decision.status;
     const [updated] = await tx.update(contentReports).set({
       status: decision.status,
       decisionNote: decision.decisionNote ?? current.decisionNote,
-      decidedAt: decided ? new Date() : null,
+      decidedAt: decision.status === "in_review" ? null : changed ? new Date() : current.decidedAt,
+      // Neue Sperre: Kunde muss (erneut) informiert werden.
+      ownerNotifiedAt: decision.status === "removed" && changed ? null : current.ownerNotifiedAt,
     }).where(eq(contentReports.id, id)).returning();
-    return { report: updated, funnel, unpublished };
+    return { report: updated, funnel, unpublished, changed };
   });
+}
+
+/** Sperren, deren Begründung den Kunden noch nicht erreicht hat (für erneuten Versand). */
+export async function pendingOwnerNotices(now = new Date()) {
+  return db.select({
+    id: contentReports.id, reference: contentReports.reference, reportedUrl: contentReports.reportedUrl,
+    category: contentReports.category, decisionNote: contentReports.decisionNote,
+    funnelName: funnels.name, ownerEmail: users.email,
+  }).from(contentReports)
+    .innerJoin(funnels, eq(funnels.id, contentReports.funnelId))
+    .innerJoin(users, eq(users.id, funnels.userId))
+    .where(and(
+      eq(contentReports.status, "removed"), isNull(contentReports.ownerNotifiedAt),
+      sql`${contentReports.decidedAt} > ${new Date(now.getTime() - 30 * DAY_MS)}`,
+    )).limit(20);
 }
 
 export async function markOwnerNotified(id: number): Promise<void> {
@@ -163,5 +212,11 @@ export async function purgeContentReports(now = new Date()): Promise<number> {
   const deleted = await db.delete(contentReports).where(and(
     inArray(contentReports.status, ["removed", "rejected"]), lt(contentReports.decidedAt, cutoff),
   )).returning({ id: contentReports.id });
+  // Unbearbeitete Meldungen bleiben (Pflicht zur Prüfung), aber ohne Kontaktdaten.
+  await db.update(contentReports).set({ reporterName: null, reporterEmail: null }).where(and(
+    inArray(contentReports.status, ["received", "in_review"]),
+    lt(contentReports.createdAt, new Date(now.getTime() - OPEN_REPORT_ANONYMIZE_DAYS * DAY_MS)),
+    sql`(${contentReports.reporterName} IS NOT NULL OR ${contentReports.reporterEmail} IS NOT NULL)`,
+  ));
   return deleted.length;
 }

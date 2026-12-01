@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import pg from "pg";
 import { E2E_DATABASE_URL } from "./helpers/env";
-import { registerAndVerify, createPublishedFunnel } from "./helpers/api";
+import { registerAndVerify, createPublishedFunnel, getCsrfToken } from "./helpers/api";
 import { closePool } from "./helpers/db";
 import { makeSlug, runId } from "./helpers/unique";
 
@@ -67,7 +67,7 @@ test("Inhalt melden: Besucher meldet ohne Konto, Admin sperrt den Funnel", async
     await expect(dialog).toContainText("Bankdaten");
     await dialog.getByRole("button", { name: "Gesperrt (Verstoß)" }).click();
     await dialog.getByRole("textbox", { name: /^Begründung/ }).fill("Phishing-Seite, die Bankdaten unter falschem Namen abfragt. Verstoß gegen § 263a StGB.");
-    await dialog.getByLabel(/Funnel offline nehmen/).check();
+    await expect(dialog.getByTestId("text-removal-effect")).toContainText("verhindert erneutes Veröffentlichen");
     await dialog.getByTestId("button-decide-report").click();
     await expect(adminPage.getByText("Entscheidung gespeichert", { exact: true })).toBeVisible();
 
@@ -77,6 +77,15 @@ test("Inhalt melden: Besucher meldet ohne Konto, Admin sperrt den Funnel", async
     expect(stored.rows[0]).toEqual({ status: "draft", name: `Gemeldet ${id}` });
     const decided = await db.query("SELECT status, decided_at IS NOT NULL AS decided FROM content_reports WHERE reference = $1", [reference]);
     expect(decided.rows[0]).toEqual({ status: "removed", decided: true });
+
+    // Der Kunde kann den gesperrten Funnel weder erneut veröffentlichen noch duplizieren.
+    const headers = { "X-CSRF-Token": await getCsrfToken(page.request) };
+    const republish = await page.request.patch(`/api/funnels/${funnel.id}`, { headers, data: { status: "published" } });
+    expect(republish.status()).toBe(403);
+    expect(await republish.json()).toMatchObject({ code: "MODERATION_BLOCKED" });
+    const clone = await page.request.post(`/api/funnels/${funnel.id}/clone`, { headers });
+    expect(clone.status()).toBe(403);
+    expect((await visitorContext.request.get(`/api/public/funnels/${funnel.slug}`)).status()).toBe(404);
   } finally {
     await db.end();
     await visitorContext.close();

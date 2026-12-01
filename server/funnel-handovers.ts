@@ -71,6 +71,7 @@ export async function createFunnelHandover(senderId: number, verifiedEmail: stri
   }
   const funnel = await storage.getFunnel(funnelId, senderId);
   if (!funnel) throw new HandoverError(404, "Funnel nicht gefunden");
+  if (funnel.moderationBlockedAt) throw new HandoverError(403, "Dieser Funnel wurde nach einer Meldung gesperrt und kann nicht übergeben werden.", "MODERATION_BLOCKED");
   const [{ open }] = await db.select({ open: sql<number>`count(*)::int` }).from(funnelHandovers).where(and(
     eq(funnelHandovers.senderId, senderId), inArray(funnelHandovers.status, ["pending", "accepting"]),
     gt(funnelHandovers.expiresAt, new Date()),
@@ -209,7 +210,7 @@ export async function acceptFunnelHandover(userId: number, verifiedEmail: string
       .from(users).where(eq(users.id, claimed.senderId));
     if (!sender || await accountErasurePending(sender)) throw missing();
     const source = await storage.getFunnel(claimed.sourceFunnelId, claimed.senderId);
-    if (!source) throw missing();
+    if (!source || source.moderationBlockedAt) throw missing();
     if (!documentVersionSchema.safeParse(source.documentVersion ?? 1).success) {
       throw new HandoverError(409, "Dieser Funnel benötigt eine neuere Editorversion.", "EDITOR_UPDATE_REQUIRED");
     }
