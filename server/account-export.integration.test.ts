@@ -92,7 +92,7 @@ describe.skipIf(!connection)("Kontoexport und Import", () => {
     await database.db.insert(brandStyles).values({ userId: owner.id, name: "Hausstil", theme: { primaryColor: "#000000" } as never });
     await database.db.insert(contentTemplates).values({ userId: owner.id, name: "Kontaktseite", kind: "page", content: { page: { id: "x" } } as never });
     await database.db.insert(leads).values([
-      { userId: owner.id, funnelId: funnel.id, name: "=HYPERLINK(\"http://evil\")", email: "lead@example.test", answers: { frage: "Antwort; mit Semikolon" } },
+      { userId: owner.id, funnelId: funnel.id, name: "=HYPERLINK(\"http://evil\")", email: "lead@example.test", answers: { frage: "Antwort; mit Semikolon" }, consentVersion: "v3", answerSnapshot: { frage: { label: "Deine Frage" } } as never },
     ]);
     return { owner, funnel, image, audio };
   }
@@ -121,6 +121,8 @@ describe.skipIf(!connection)("Kontoexport und Import", () => {
     for (const secret of ["secret-webhook-123", "capi-geheim-456", "token-geheim-789", "fixture"]) expect(everything).not.toContain(secret);
 
     expect(Buffer.from(entries[`media/${f.audio}`]).toString()).toBe("ID3-synthetic");
+    const exportedLeads = JSON.parse(strFromU8(entries["leads/leads.json"]));
+    expect(exportedLeads).toEqual([expect.objectContaining({ consentVersion: "v3", answerSnapshot: { frage: { label: "Deine Frage" } }, restricted: false })]);
     const csvName = names.find((n) => n.startsWith("leads/") && n.endsWith(".csv"))!;
     const csv = strFromU8(entries[csvName]);
     // UTF-8-BOM für Excel (TextDecoder entfernt es beim Lesen, deshalb Rohbytes prüfen).
@@ -143,11 +145,26 @@ describe.skipIf(!connection)("Kontoexport und Import", () => {
     expect(exported.find((l) => l.restricted)?.email).toBeNull();
   });
 
+  it("bricht den Export bei geschlossener Verbindung ab, statt zu hängen", async () => {
+    const f = await fixture();
+    let writes = 0;
+    const sink = new Writable({
+      highWaterMark: 1,
+      write(_chunk, _enc, done) {
+        writes++;
+        if (writes === 1) setImmediate(() => sink.destroy());
+        setImmediate(done);
+      },
+    });
+    sink.on("error", () => undefined);
+    await expect(exporter.streamAccountExport(f.owner.id, sink, { root })).rejects.toThrow(/abgebrochen/);
+  });
+
   it("importiert Funnels mit eigenen Medienkopien als Entwürfe, ohne Leads und Integrationen", async () => {
     const f = await fixture();
     const { zip } = await exportOf(f.owner.id);
     const target = await user(true);
-    const result = await importer.importAccountExport(target.id, zip, { root });
+    const result = await importer.importAccountExport(target.id, Buffer.from(zip), { root });
     expect(result).toEqual({ funnels: 1, media: 2, skipped: [] });
 
     const [copy] = await database.db.select().from(funnels).where(eq(funnels.userId, target.id));
@@ -166,10 +183,34 @@ describe.skipIf(!connection)("Kontoexport und Import", () => {
     expect(await database.db.select().from(leads).where(eq(leads.userId, target.id))).toEqual([]);
   });
 
+  it("stoppt Zip-Bomben an der tatsächlichen Größe, auch bei gefälschter Größenangabe", async () => {
+    const target = await user(true);
+    const manifest = strToU8(JSON.stringify({ format: "trichterwerk-export", version: 1, exportedAt: new Date().toISOString() }));
+    const funnel = strToU8(JSON.stringify({
+      name: "Bombe", documentVersion: 1,
+      pages: [{ id: "p1", type: "welcome", title: "Start", elements: [{ id: "e1", type: "image", imageUrl: "/uploads/bombe.png" }] }],
+      theme: { primaryColor: "#000000", backgroundColor: "#ffffff", textColor: "#111111", fontFamily: "Inter" },
+    }));
+    // 20 MB Nullen, komprimiert wenige KB; erlaubt sind 10 MB je Bild.
+    const bomb = zipSync({ "manifest.json": manifest, "funnels/1.json": funnel, "media/bombe.png": [new Uint8Array(20 * 1024 * 1024), { level: 9 }] });
+    expect(bomb.length).toBeLessThan(1024 * 1024);
+    await expect(importer.importAccountExport(target.id, Buffer.from(bomb), { root })).rejects.toMatchObject({ status: 400 });
+    // Gefälschte Größenangabe (1 Byte) im lokalen und im zentralen Header ändert nichts.
+    const forged = Buffer.from(bomb);
+    for (let i = 0; i < forged.length - 4; i++) {
+      const sig = forged.readUInt32LE(i);
+      if (sig === 0x04034b50 && forged.subarray(i + 30, i + 30 + 15).toString() === "media/bombe.png") forged.writeUInt32LE(1, i + 22);
+      if (sig === 0x02014b50 && forged.subarray(i + 46, i + 46 + 15).toString() === "media/bombe.png") forged.writeUInt32LE(1, i + 24);
+    }
+    await expect(importer.importAccountExport(target.id, forged, { root })).rejects.toMatchObject({ status: 400 });
+    expect(await database.db.select().from(funnels).where(eq(funnels.userId, target.id))).toEqual([]);
+    expect(await database.db.select().from(ownedUploads).where(eq(ownedUploads.userId, target.id))).toEqual([]);
+  });
+
   it("weist fremde Archive ab und ignoriert unerwartete Pfade und kaputte Bilder", async () => {
     const target = await user(true);
-    await expect(importer.importAccountExport(target.id, strToU8("kein zip"), { root })).rejects.toMatchObject({ status: 400 });
-    await expect(importer.importAccountExport(target.id, zipSync({ "funnels/1.json": strToU8("{}") }), { root })).rejects.toMatchObject({ status: 400 });
+    await expect(importer.importAccountExport(target.id, Buffer.from("kein zip"), { root })).rejects.toMatchObject({ status: 400 });
+    await expect(importer.importAccountExport(target.id, Buffer.from(zipSync({ "funnels/1.json": strToU8("{}") })), { root })).rejects.toMatchObject({ status: 400 });
     const manifest = strToU8(JSON.stringify({ format: "trichterwerk-export", version: 1, exportedAt: new Date().toISOString() }));
     const funnel = (refs: string[]) => strToU8(JSON.stringify({
       name: "Manipuliert", documentVersion: 1,
@@ -180,14 +221,15 @@ describe.skipIf(!connection)("Kontoexport und Import", () => {
       "manifest.json": manifest,
       "funnels/1.json": funnel(["kaputt.png", "fehlt.webp"]),
       "funnels/2.json": strToU8(JSON.stringify({ name: "" })),
+      "funnels/3.json": strToU8("null"),
       "media/kaputt.png": strToU8("keine bilddaten"),
       "../ausbruch.txt": strToU8("x"),
       "media/skript.js": strToU8("alert(1)"),
     });
-    const result = await importer.importAccountExport(target.id, archive, { root });
+    const result = await importer.importAccountExport(target.id, Buffer.from(archive), { root });
     expect(result.funnels).toBe(1);
     expect(result.media).toBe(0);
-    expect(result.skipped).toEqual(expect.arrayContaining(["funnels/2.json: ungültiger Funnel", "media/kaputt.png: Datei konnte nicht gelesen werden"]));
+    expect(result.skipped).toEqual(expect.arrayContaining(["funnels/2.json: ungültiger Funnel", "funnels/3.json: ungültiger Funnel", "media/kaputt.png: Datei konnte nicht gelesen werden"]));
     expect(await database.db.select().from(ownedUploads).where(eq(ownedUploads.userId, target.id))).toEqual([]);
     await expect(fs.stat(path.join(root, "ausbruch.txt"))).rejects.toMatchObject({ code: "ENOENT" });
     const [copy] = await database.db.select().from(funnels).where(eq(funnels.userId, target.id));

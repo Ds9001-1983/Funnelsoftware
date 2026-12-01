@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { IMPORT_LIMITS } from "@shared/account-export";
 import { isAuthenticated, requireVerifiedEmail, getUserId } from "./auth";
-import { streamAccountExport } from "./account-export";
+import { ExportBusyError, streamAccountExport } from "./account-export";
 import { importAccountExport, ImportError } from "./account-import";
 
 const exportLimiter = rateLimit({
@@ -42,7 +42,11 @@ export function registerAccountExportRoutes(app: Express) {
       await streamAccountExport(userId, res);
       res.end();
     } catch (error) {
-      console.error("[Export] fehlgeschlagen:", error instanceof Error ? error.name : "unknown");
+      if (error instanceof ExportBusyError && !res.headersSent) {
+        res.removeHeader("Content-Disposition");
+        return res.status(429).json({ error: "Gerade laufen viele Exporte. Bitte versuche es in einer Minute erneut." });
+      }
+      if (!res.destroyed) console.error("[Export] fehlgeschlagen:", error instanceof Error ? error.name : "unknown");
       // Wurde schon gestreamt, lässt sich kein JSON-Fehler mehr senden: Verbindung abbrechen.
       if (res.headersSent) res.destroy();
       else res.status(500).json({ error: "Der Export konnte nicht erstellt werden." });
@@ -59,7 +63,7 @@ export function registerAccountExportRoutes(app: Express) {
       if (!userId) return res.status(401).json({ error: "Nicht autorisiert" });
       if (!req.file) return res.status(400).json({ error: "Bitte wähle eine Exportdatei (.zip) aus." });
       try {
-        res.status(201).json(await importAccountExport(userId, new Uint8Array(req.file.buffer)));
+        res.status(201).json(await importAccountExport(userId, req.file.buffer));
       } catch (error) {
         if (error instanceof ImportError) return res.status(error.status).json({ error: error.message });
         console.error("[Import] fehlgeschlagen:", error instanceof Error ? error.name : "unknown");
