@@ -141,7 +141,7 @@ export default function FunnelBuilder() {
             </Link>
           </div>
           <p className="text-sm text-muted-foreground mt-4">
-            14 Tage kostenlos · erste Belastung erst nach der Testphase · monatlich kündbar
+            Für immer kostenloser Free-Plan · keine Kreditkarte nötig · 14 Tage volle Pro-Features
           </p>
         </div>
       </section>
