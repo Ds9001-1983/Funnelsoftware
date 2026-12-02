@@ -105,7 +105,7 @@ function AudienceContent({
             </Link>
           </div>
           <p className="text-sm text-muted-foreground mt-4">
-            14 Tage kostenlos · erste Belastung erst nach der Testphase · monatlich kündbar
+            Für immer kostenloser Free-Plan · keine Kreditkarte nötig · 14 Tage volle Pro-Features
           </p>
         </div>
       </section>
@@ -225,7 +225,7 @@ function AudienceContent({
 
       <MarketingCta
         title="Bereit für deinen ersten Funnel?"
-        text="Teste Trichterwerk 14 Tage kostenlos mit vollem Funktionsumfang — erste Belastung erst nach der Testphase, Kündigung mit zwei Klicks."
+        text="Starte kostenlos und teste 14 Tage alle Pro-Funktionen, ohne Kreditkarte. Danach läuft dein Konto im Free-Plan weiter, wenn du nicht upgradest."
       />
       <MarketingFooter />
     </div>
