@@ -19,6 +19,11 @@ export interface ChangelogEntry {
 export const changelog: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
+    title: "Terminbuchung übernimmt Name und E-Mail",
+    text: "Steht dein Calendly- oder Cal.com-Kalender hinter dem Kontaktformular, füllt er Name und E-Mail auf Wunsch automatisch aus. UTM-Parameter der Funnel-Adresse landen mit in der Buchung.",
+  },
+  {
+    date: "2026-12-04",
     title: "PLZ-Abfrage mit Einzugsgebiet und Vorlage für Handwerker",
     text: "Neuer Eingabetyp Postleitzahl: Du legst dein Einzugsgebiet mit PLZ-Anfängen oder Bereichen fest, Anfragen von außerhalb bekommen einen freundlichen Hinweis. Dazu gibt es die Vorlage Handwerk-Anfrage mit Leistung, PLZ, Zeitraum und Rückrufwunsch.",
   },

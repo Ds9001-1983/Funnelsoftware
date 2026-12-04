@@ -285,6 +285,12 @@ export function FunnelRenderer({
     };
   }, [funnel, formValues, modernRouting, visitedPath, personalizedDocument]);
 
+  // Kontaktangaben für eine Terminbuchung nach dem Formular (nur Name und E-Mail).
+  const leadPrefill = useMemo(() => {
+    const payload = buildLeadPayload();
+    return { name: payload.name, email: payload.email };
+  }, [buildLeadPayload]);
+
   const handleSubmit = useCallback(async (resultIndex?: number) => {
     if (submissionLock.current || (modernRouting && completedSubmission.current)) return;
 
@@ -424,6 +430,7 @@ export function FunnelRenderer({
                   primaryColor={(sectionTheme ?? theme).primaryColor}
                   design={(sectionTheme ?? theme).design}
                   formValues={formValues}
+                  leadPrefill={leadPrefill}
                   updateFormValue={(id, value) => {
                     updateFormValue(id, value);
                     if (validationErrors[id]) {
