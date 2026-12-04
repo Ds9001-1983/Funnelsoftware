@@ -34,6 +34,41 @@ describe("FunnelRenderer mit Layouts", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: "Testperson", email: "test@example.com", answers: { Name: "Testperson", "E-Mail": "test@example.com" } }));
   });
 
+  it("füllt die Terminbuchung nach dem Formular mit Name und E-Mail vor, erst nach Zustimmung", async () => {
+    const page = contact();
+    delete page.layout;
+    const thanks = funnelPageSchema.parse({ id: "thanks", type: "thankyou", title: "Danke", elements: [
+      { id: "calendar", type: "calendar", calendarProvider: "calendly", calendarUrl: "https://calendly.com/ofenwelt/beratung", calendarPrefill: true },
+    ] });
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const { container } = render(<FunnelRenderer funnel={{ pages: [page, thanks], theme }} mode="preview" onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByPlaceholderText("Dein Name"), { target: { value: "Ada Lovelace" } });
+    fireEvent.change(screen.getByPlaceholderText("Deine E-Mail"), { target: { value: "ada@example.com" } });
+    fireEvent.click(screen.getByTestId("button-funnel-submit"));
+    await waitFor(() => expect(screen.getByText(/Zum Vorausfüllen werden dabei dein Name und deine E-Mail-Adresse/)).toBeInTheDocument());
+    expect(container.querySelector("iframe")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Inhalt laden" }));
+    const src = new URL(container.querySelector("iframe")!.getAttribute("src")!);
+    expect(src.origin + src.pathname).toBe("https://calendly.com/ofenwelt/beratung");
+    expect(src.searchParams.get("name")).toBe("Ada Lovelace");
+    expect(src.searchParams.get("email")).toBe("ada@example.com");
+  });
+
+  it("übergibt ohne Schalter keine Kontaktdaten an den Kalender", async () => {
+    const page = contact();
+    delete page.layout;
+    const thanks = funnelPageSchema.parse({ id: "thanks", type: "thankyou", title: "Danke", elements: [
+      { id: "calendar", type: "calendar", calendarProvider: "calendly", calendarUrl: "https://calendly.com/ofenwelt/beratung" },
+    ] });
+    const { container } = render(<FunnelRenderer funnel={{ pages: [page, thanks], theme }} mode="preview" onSubmit={vi.fn().mockResolvedValue(true)} />);
+    fireEvent.change(screen.getByPlaceholderText("Dein Name"), { target: { value: "Ada Lovelace" } });
+    fireEvent.change(screen.getByPlaceholderText("Deine E-Mail"), { target: { value: "ada@example.com" } });
+    fireEvent.click(screen.getByTestId("button-funnel-submit"));
+    fireEvent.click(await screen.findByRole("button", { name: "Inhalt laden" }));
+    expect(container.querySelector("iframe")!.getAttribute("src")).toBe("https://calendly.com/ofenwelt/beratung");
+    expect(screen.queryByText(/Zum Vorausfüllen/)).toBeNull();
+  });
+
   it("erhält die Darstellung alter flacher Seiten", () => {
     const page = contact();
     delete page.layout;

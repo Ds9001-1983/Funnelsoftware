@@ -1,4 +1,5 @@
 import { elementChoices } from "@shared/funnel-routing";
+import { calendarPrefillNotice, withCalendarPrefill, type CalendarPrefill } from "@shared/calendar-prefill";
 import { ExternalEmbed } from "@/components/external-embed";
 import { resolvePersonalizedContent, type PersonalizationContext } from "@shared/funnel-personalization";
 import { memo, useEffect, useState } from "react";
@@ -220,6 +221,8 @@ interface ElementPreviewRendererProps extends ElementActions {
   onListItemClick?: (element: PageElement, itemId: string) => void;
   /** Inline-Edit commit für heading/text/button. Bindet element.id extern. */
   onContentCommit?: (content: string) => void;
+  /** Bisherige Kontaktangaben des Besuchers, z. B. für die Terminbuchung. */
+  leadPrefill?: CalendarPrefill;
 }
 
 /**
@@ -234,6 +237,7 @@ function ElementPreviewRendererBase({
   selectedElementId,
   onSelectElement,
   formValues = {},
+  leadPrefill,
   updateFormValue,
   onButtonClick,
   onListItemClick,
@@ -1040,10 +1044,12 @@ function ElementPreviewRendererBase({
       // der statische Kalender-Mock war für Besucher komplett funktionslos.
       if (!onContentCommit) {
         if (!calendarEmbed) return null;
+        const prefill = el.calendarPrefill ? leadPrefill : undefined;
         return (
           <ElementWrapper {...wrapperProps}>
             <ExternalEmbed
-              src={calendarEmbed}
+              src={withCalendarPrefill(calendarEmbed, prefill, typeof window === "undefined" ? "" : window.location.search)}
+              notice={calendarPrefillNotice(prefill)}
               title="Terminbuchung"
               className="w-full rounded-xl border bg-white"
               style={{ height: 640 }}
@@ -1268,6 +1274,7 @@ function arePropsEqual(
   // Deep compare element (covers all properties: slides, faqItems, listItems, options, etc.)
   if (prev.element !== next.element && JSON.stringify(prev.element) !== JSON.stringify(next.element)) return false;
   if (JSON.stringify(prev.formValues) !== JSON.stringify(next.formValues)) return false;
+  if (JSON.stringify(prev.leadPrefill) !== JSON.stringify(next.leadPrefill)) return false;
   return true;
 }
 

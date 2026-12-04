@@ -811,6 +811,8 @@ export const pageElementSchema = z.object({
   // Calendar/Booking properties
   calendarProvider: z.enum(["calendly", "cal", "custom"]).optional(),
   calendarUrl: z.string().optional(),
+  // Name und E-Mail aus dem Funnel an Calendly/Cal.com übergeben (shared/calendar-prefill.ts).
+  calendarPrefill: z.boolean().optional(),
   // Chart properties
   chartType: z.enum(["bar", "line", "pie", "doughnut"]).optional(),
   chartData: z.object({

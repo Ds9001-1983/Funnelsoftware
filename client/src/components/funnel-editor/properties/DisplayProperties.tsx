@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -42,10 +43,23 @@ export const CalendarProperties = memo(function CalendarProperties({ element, on
           className="text-sm h-8"
         />
       </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="calendar-prefill" className="text-xs">Name und E-Mail übernehmen</Label>
+          <p className="text-xs text-muted-foreground">
+            Füllt die Buchung mit den Angaben aus dem Funnel vor. Setze den Kalender dafür hinter das Kontaktformular, z. B. auf die Danke-Seite.
+          </p>
+        </div>
+        <Switch
+          id="calendar-prefill"
+          checked={element.calendarPrefill === true}
+          onCheckedChange={(checked) => onUpdate({ calendarPrefill: checked })}
+        />
+      </div>
       <div className="p-3 bg-muted rounded-md">
         <p className="text-xs text-muted-foreground">
-          Füge deine Kalender-Embed-URL ein, um Termine direkt im Funnel buchbar zu
-          machen.
+          Füge deine Calendly- oder Cal.com-Adresse ein, um Termine direkt im Funnel buchbar zu
+          machen. UTM-Parameter der Funnel-Adresse werden an die Buchung weitergegeben.
         </p>
       </div>
     </div>
