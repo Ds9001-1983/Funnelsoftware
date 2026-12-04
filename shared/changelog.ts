@@ -19,6 +19,11 @@ export interface ChangelogEntry {
 export const changelog: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
+    title: "PLZ-Abfrage mit Einzugsgebiet und Vorlage für Handwerker",
+    text: "Neuer Eingabetyp Postleitzahl: Du legst dein Einzugsgebiet mit PLZ-Anfängen oder Bereichen fest, Anfragen von außerhalb bekommen einen freundlichen Hinweis. Dazu gibt es die Vorlage Handwerk-Anfrage mit Leistung, PLZ, Zeitraum und Rückrufwunsch.",
+  },
+  {
+    date: "2026-12-04",
     title: "Kundenbereiche melden neue Anfragen sofort",
     text: "Eingeladene Kunden erhalten bei jeder neuen Anfrage eine E-Mail mit allen Antworten und jeden Montag einen Wochenbericht. Antworten auf die Eingangsbestätigung können direkt an den Kunden gehen statt an die Agentur.",
   },

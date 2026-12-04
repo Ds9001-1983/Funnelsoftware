@@ -707,7 +707,9 @@ export const pageElementSchema = z.object({
   mapToLeadField: z.enum(["name", "email", "phone", "company", "message"]).optional(),
   // Validation options for form elements
   validation: z.object({
-    type: z.enum(["text", "email", "phone", "url", "number", "custom"]).optional(),
+    type: z.enum(["text", "email", "phone", "url", "number", "custom", "postalCode"]).optional(),
+    // Nur bei type "postalCode": PLZ, Präfixe und Bereiche (shared/service-area.ts).
+    serviceArea: z.string().max(5000).optional(),
     minLength: z.number().optional(),
     maxLength: z.number().optional(),
     min: z.number().optional(), // For number inputs

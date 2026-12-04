@@ -516,6 +516,55 @@ export const templateMetas: TemplateMeta[] = [
     relatedSlugs: ["termin-buchen", "lead-magnet", "quiz"],
   },
   {
+    slug: "handwerk-anfrage",
+    name: "Handwerk-Anfrage",
+    category: "leads",
+    benefit: "Kundenanfragen für Handwerksbetriebe: Leistung, PLZ im Einzugsgebiet und Rückrufwunsch in 60 Sekunden.",
+    metaTitle: "Funnel-Vorlage: Kundenanfragen für Handwerker",
+    metaDescription:
+      "Anfrage-Funnel für Handwerksbetriebe: Leistung wählen, PLZ im Einzugsgebiet prüfen, Rückruf anfordern. Mobil und mit EU-Hosting. Live ansehen.",
+    videoAvailable: true,
+    h1: "Funnel-Vorlage: Kundenanfragen für Handwerksbetriebe",
+    longDescription: [
+      "Der Funnel ersetzt das lange Kontaktformular durch fünf kurze Schritte: Welche Leistung, wo, wann und ob die anfragende Person Eigentümer ist. Erst am Ende kommen Name, Telefonnummer und E-Mail, dazu ein Häkchen für den gewünschten Rückruf. So ist der Wunsch nach dem Anruf mit Wortlaut und Zeitpunkt in der Anfrage dokumentiert.",
+      "Die Postleitzahl wird gegen dein Einzugsgebiet geprüft. Du trägst PLZ-Anfänge oder Bereiche ein, zum Beispiel 42 und 40210-40629. Anfragen von außerhalb kommen gar nicht erst an, und dein Team telefoniert nur Anfragen hinterher, die es auch annehmen kann.",
+      "Neue Anfragen landen sofort per Mail bei dir, mit allen Antworten. Arbeitet eine Agentur für dich, sieht dein Betrieb die Anfragen im Kundenbereich, ändert den Status und erhält montags einen Wochenbericht.",
+    ],
+    useCases: [
+      {
+        title: "Anfragen aus Meta- und Google-Anzeigen",
+        text: "Anzeige verlinkt direkt auf den Funnel. Die Fragen filtern Interessenten, die nur Preise vergleichen, und die PLZ-Prüfung hält das Budget in deiner Region.",
+      },
+      {
+        title: "Mehrere Gewerke unter einem Dach",
+        text: "Die Leistungsfrage sortiert Bad, Heizung oder Dach vor. Im Board siehst du auf einen Blick, wer was angefragt hat.",
+      },
+      {
+        title: "QR-Code auf Fahrzeug und Bauschild",
+        text: "Wer an der Baustelle vorbeigeht, fragt in einer Minute an, statt sich die Nummer zu merken.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Was kostet der Anfrage-Funnel für Handwerker?",
+        a: "Im dauerhaft kostenlosen Free-Plan ist er kostenlos nutzbar: ein veröffentlichter Funnel, 100 sichtbare Leads pro Monat, alle Editor-Features. Für unbegrenzte Anfragen, eigene Domain und Kundenbereiche kostet Pro 49 EUR pro Monat inkl. MwSt. — 14 Tage testbar ohne Kreditkarte.",
+      },
+      {
+        q: "Wie stelle ich das Einzugsgebiet ein?",
+        a: "Im Editor beim PLZ-Feld unter Validierung: PLZ-Anfänge wie 42 oder Bereiche wie 40210-40629, durch Komma getrennt. Ein Testfeld zeigt dir sofort, ob eine PLZ drin liegt. Ohne Eintrag ist jede PLZ erlaubt.",
+      },
+      {
+        q: "Darf ich Interessenten aus dem Funnel anrufen?",
+        a: "Wer über den Funnel ausdrücklich um einen Rückruf zu seiner Anfrage bittet, erwartet deinen Anruf. Das Häkchen speichert Trichterwerk mit Wortlaut und Zeitpunkt in der Anfrage. Für Werbeanrufe zu anderen Themen brauchst du eine gesonderte Einwilligung.",
+      },
+      {
+        q: "Bekommt der Kunde eine Bestätigung?",
+        a: "Ja, im Pro-Plan: Unter Leads → Board & E-Mails aktivierst du eine Eingangsbestätigung, dafür gibt es eine Textvorlage per Sie. Antworten darauf gehen an dich oder, wenn eine Agentur für dich arbeitet, direkt an deinen Betrieb.",
+      },
+    ],
+    relatedSlugs: ["termin-buchen", "immobilien-bewertung", "handwerk-recruiting"],
+  },
+  {
     slug: "agentur-onboarding",
     name: "Agentur Onboarding",
     category: "leads",
