@@ -864,6 +864,115 @@ export const defaultTemplates: ClientTemplate[] = [
     },
   },
   {
+    id: "template-handwerk-anfrage",
+    slug: "handwerk-anfrage",
+    name: "Handwerk-Anfrage",
+    description: "Kundenanfragen für Handwerksbetriebe: Leistung, PLZ im Einzugsgebiet, Zeitraum und Rückrufwunsch in 60 Sekunden",
+    category: "leads",
+    thumbnail: "/templates/portrait/handwerk-anfrage.webp",
+    pages: [
+      {
+        id: "page-1",
+        type: "welcome",
+        title: "Ihr Projekt. Ein Ansprechpartner. Ein faires Angebot.",
+        subtitle: "In 60 Sekunden anfragen, wir melden uns innerhalb eines Werktags bei Ihnen",
+        elements: [
+          { id: "el-hero", type: "image", imageUrl: "/templates/heroes/handwerk-recruiting.webp", imageAlt: "Handwerker mit Werkzeuggürtel in der Werkstatt" },
+          { id: "el-1", type: "list", listStyle: "check", listItems: [
+            { id: "li-1", text: "Meisterbetrieb aus Ihrer Region" },
+            { id: "li-2", text: "Kostenlose Beratung vor Ort" },
+            { id: "li-3", text: "Verbindliches Angebot ohne versteckte Kosten" },
+          ]},
+        ],
+        buttonText: "Anfrage starten",
+        backgroundColor: "#FFFBEB",
+      },
+      {
+        id: "page-2",
+        type: "question",
+        title: "Worum geht es bei Ihrem Projekt?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Leistung", options: [
+            "Badsanierung",
+            "Heizung oder Wärmepumpe",
+            "Kaminofen oder Kamin",
+            "Terrassendach oder Wintergarten",
+            "Dach oder Fassade",
+            "Etwas anderes"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-3",
+        type: "question",
+        title: "Wo soll gearbeitet werden?",
+        subtitle: "Damit wir prüfen können, ob wir in Ihrer Region tätig sind",
+        elements: [
+          { id: "el-1", type: "input", label: "PLZ des Objekts", placeholder: "Postleitzahl", required: true, validation: { type: "postalCode" } },
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-4",
+        type: "question",
+        title: "Wann soll es losgehen?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Zeitraum", options: [
+            "So schnell wie möglich",
+            "In 1 bis 3 Monaten",
+            "In 3 bis 6 Monaten",
+            "Ich informiere mich erst"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-5",
+        type: "question",
+        title: "Sind Sie Eigentümer der Immobilie?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Eigentum", options: [
+            "Ja, ich bin Eigentümer",
+            "Nein, ich bin Mieter",
+            "Ich plane gerade einen Kauf"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-6",
+        type: "contact",
+        title: "Wie erreichen wir Sie am besten?",
+        subtitle: "Wir rufen Sie innerhalb eines Werktags zurück und klären die Details",
+        elements: [
+          { id: "el-1", type: "input", label: "Ihr Name", placeholder: "Vor- und Nachname", required: true, mapToLeadField: "name" },
+          { id: "el-2", type: "input", label: "Telefonnummer", placeholder: "Für den Rückruf", required: true, mapToLeadField: "phone", validation: { type: "phone" } },
+          { id: "el-3", type: "input", label: "E-Mail", placeholder: "Für die Bestätigung", required: true, mapToLeadField: "email", validation: { type: "email" } },
+          { id: "el-4", type: "textarea", label: "Kurze Beschreibung (optional)", placeholder: "Was sollen wir vorab wissen?", mapToLeadField: "message" },
+          { id: "el-5", type: "checkbox", label: "Ich bitte um einen Rückruf unter der angegebenen Telefonnummer zu meiner Anfrage.", required: true },
+        ],
+        buttonText: "Anfrage absenden",
+      },
+      {
+        id: "page-7",
+        type: "thankyou",
+        title: "Vielen Dank, Ihre Anfrage ist bei uns!",
+        subtitle: "Wir melden uns innerhalb eines Werktags telefonisch bei Ihnen.",
+        elements: [
+          { id: "el-1", type: "text", content: "Eine Bestätigung haben wir Ihnen per E-Mail geschickt. Sie haben noch Fotos oder Pläne? Antworten Sie einfach auf diese E-Mail." },
+        ],
+        showConfetti: true,
+      },
+    ],
+    theme: {
+      primaryColor: "#B45309",
+      backgroundColor: "#ffffff",
+      textColor: "#1a1a1a",
+      fontFamily: "Inter",
+    },
+  },
+  {
     id: "template-onboarding",
     slug: "agentur-onboarding",
     name: "Agentur Onboarding",

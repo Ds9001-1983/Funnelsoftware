@@ -1,6 +1,7 @@
 import { useState, useEffect, type CSSProperties } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import type { PageElement } from "@shared/schema";
+import { DEFAULT_OUTSIDE_AREA_MESSAGE, isInServiceArea, normalizePostalCode, POSTAL_CODE_PATTERN } from "@shared/service-area";
 
 interface FormFieldWithValidationProps {
   element: PageElement;
@@ -109,6 +110,16 @@ export function validateField(element: PageElement, value: string): ValidationRe
         }
         break;
       }
+      case "postalCode": {
+        const code = normalizePostalCode(value);
+        if (!POSTAL_CODE_PATTERN.test(code)) {
+          return { isValid: false, errorMessage: "Bitte geben Sie eine gültige Postleitzahl ein" };
+        }
+        if (!isInServiceArea(code, validation.serviceArea)) {
+          return { isValid: false, errorMessage: validation.errorMessage || DEFAULT_OUTSIDE_AREA_MESSAGE };
+        }
+        break;
+      }
       case "custom": {
         if (validation.pattern) {
           try {
@@ -167,6 +178,11 @@ export function FormFieldWithValidation({
   const showError = touched && !validationResult.isValid;
   const showSuccess = touched && validationResult.isValid && value.trim().length > 0;
 
+  const postal = element.validation?.type === "postalCode";
+  const autoComplete = postal ? "postal-code"
+    : element.validation?.type === "email" ? "email"
+    : element.validation?.type === "phone" ? "tel"
+    : undefined;
   const inputType = element.validation?.type === "email" ? "email"
     : element.validation?.type === "phone" ? "tel"
     : element.validation?.type === "url" ? "url"
@@ -231,9 +247,11 @@ export function FormFieldWithValidation({
           className={baseClassName}
           style={style}
           disabled={disabled}
-          maxLength={element.validation?.maxLength}
+          maxLength={postal ? 8 : element.validation?.maxLength}
           min={element.validation?.min}
           max={element.validation?.max}
+          inputMode={postal ? "numeric" : undefined}
+          autoComplete={autoComplete}
         />
         {showError && (
           <AlertCircle className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-red-500" />

@@ -16,6 +16,39 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import type { PageElement } from "@shared/schema";
+import { DEFAULT_OUTSIDE_AREA_MESSAGE, isInServiceArea, parseServiceArea } from "@shared/service-area";
+
+/** Einzugsgebiet als Freitext mit sofortiger Rückmeldung und Testfeld. */
+function ServiceAreaEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [probe, setProbe] = useState("");
+  const parsed = parseServiceArea(value);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="service-area" className="text-xs">Einzugsgebiet</Label>
+      <textarea
+        id="service-area"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={"42, 40210-40629, 51373"}
+        rows={3}
+        maxLength={5000}
+        className="w-full rounded-md border bg-background p-2 text-xs font-mono"
+      />
+      <p className="text-xs text-muted-foreground">
+        PLZ-Anfänge (z. B. 42 für Wuppertal und Umgebung), Bereiche (40210-40629) oder einzelne PLZ, durch Komma getrennt. Leer = überall.
+      </p>
+      {parsed.invalid.length > 0 && (
+        <p role="alert" className="text-xs text-red-500 flex items-center gap-1"><AlertCircle className="h-3 w-3" />Nicht verstanden: {parsed.invalid.slice(0, 5).join(", ")}</p>
+      )}
+      {parsed.rules.length > 0 && (
+        <div className="flex items-center gap-2">
+          <Input value={probe} onChange={(e) => setProbe(e.target.value)} placeholder="PLZ testen" aria-label="PLZ testen" className="h-8 text-xs w-28" inputMode="numeric" />
+          {probe.trim() && <span className={`text-xs ${isInServiceArea(probe, parsed) ? "text-green-600" : "text-red-500"}`}>{isInServiceArea(probe, parsed) ? "im Einzugsgebiet" : "außerhalb"}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface FormValidationEditorProps {
   element: PageElement;
@@ -88,6 +121,7 @@ export function FormValidationEditor({ element, onUpdate }: FormValidationEditor
                   <SelectItem value="phone">Telefon</SelectItem>
                   <SelectItem value="url">URL</SelectItem>
                   <SelectItem value="number">Zahl</SelectItem>
+                  <SelectItem value="postalCode">Postleitzahl (mit Einzugsgebiet)</SelectItem>
                   <SelectItem value="custom">Benutzerdefiniert</SelectItem>
                 </SelectContent>
               </Select>
@@ -160,6 +194,9 @@ export function FormValidationEditor({ element, onUpdate }: FormValidationEditor
             </div>
           )}
 
+          {/* Einzugsgebiet (für Postleitzahl) */}
+          {validation.type === "postalCode" && <ServiceAreaEditor value={validation.serviceArea || ""} onChange={(serviceArea) => updateValidation({ serviceArea: serviceArea || undefined })} />}
+
           {/* Custom Pattern (for custom type) */}
           {validation.type === "custom" && (
             <div className="space-y-1">
@@ -182,11 +219,11 @@ export function FormValidationEditor({ element, onUpdate }: FormValidationEditor
             <Input
               value={validation.errorMessage || ""}
               onChange={(e) => updateValidation({ errorMessage: e.target.value })}
-              placeholder="Bitte geben Sie einen gültigen Wert ein"
+              placeholder={validation.type === "postalCode" ? DEFAULT_OUTSIDE_AREA_MESSAGE : "Bitte geben Sie einen gültigen Wert ein"}
               className="h-8 text-xs"
             />
             <p className="text-xs text-muted-foreground">
-              Wird bei ungültiger Eingabe angezeigt
+              {validation.type === "postalCode" ? "Wird angezeigt, wenn die PLZ außerhalb des Einzugsgebiets liegt" : "Wird bei ungültiger Eingabe angezeigt"}
             </p>
           </div>
         </CollapsibleContent>
