@@ -1,4 +1,5 @@
 import passport from "passport";
+import { isApiKeyRequestAllowed } from "@shared/api-key-scope";
 import { accountErasurePending } from "./erasure-journal";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Express } from "express";
@@ -247,7 +248,8 @@ export function requirePro(
   });
 }
 
-// API-Key Authentifizierung (Alternative zu Session für Enterprise)
+// API-Key Authentifizierung (Alternative zu Session für Enterprise).
+// Ein Schlüssel öffnet nur die Routen aus shared/api-key-scope.ts.
 export async function apiKeyAuth(
   req: import("express").Request,
   res: import("express").Response,
@@ -272,6 +274,11 @@ export async function apiKeyAuth(
     if (!user || await accountErasurePending(user)) {
       return res.status(401).json({ error: "Benutzer nicht gefunden." });
     }
+    // Schlüssel ersetzen keine Anmeldung: nur der Funnel-Bau ist freigegeben.
+    if (!isApiKeyRequestAllowed(req.method, req.path)) {
+      return res.status(403).json({ error: "Diese Funktion ist mit einem API-Key nicht verfügbar. Bitte nutze dein Konto im Browser.", code: "API_KEY_SCOPE" });
+    }
+    res.locals.apiKeyId = apiKey.id;
 
     // Update last used timestamp (non-blocking)
     storage.updateApiKeyLastUsed(apiKey.id).catch(() => {});
