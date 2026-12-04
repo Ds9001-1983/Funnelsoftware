@@ -18,6 +18,11 @@ export interface ChangelogEntry {
 
 export const changelog: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-04",
+    title: "Kundenbereiche melden neue Anfragen sofort",
+    text: "Eingeladene Kunden erhalten bei jeder neuen Anfrage eine E-Mail mit allen Antworten und jeden Montag einen Wochenbericht. Antworten auf die Eingangsbestätigung können direkt an den Kunden gehen statt an die Agentur.",
+  },
+  {
     date: "2026-12-01",
     title: "Alle Daten exportieren und Funnels importieren",
     text: "Unter Einstellungen → Daten & Export lädst du dein ganzes Konto als ZIP herunter: Funnels, Leads als CSV, Bilder und Vorlagen in offenen Formaten. Funnels aus einem Export spielst du mit einem Klick wieder ein.",

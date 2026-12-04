@@ -312,6 +312,8 @@ export const recruitingMailRules = pgTable("recruiting_mail_rules", {
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   senderName: text("sender_name").notNull(),
+  // Kundenzugang, an den Antworten gehen; null = Betreiber. Beim Versand erneut geprüft.
+  replyToUserId: integer("reply_to_user_id").references(() => users.id, { onDelete: "set null" }),
   enabled: boolean("enabled").notNull().default(false),
   version: integer("version").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -353,6 +355,9 @@ export const workspaces = pgTable("workspaces", {
   id: serial("id").primaryKey(),
   ownerId: integer("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  // inquiries | applications (migrations/20261204_workspace_notifications.sql)
+  entryKind: text("entry_kind").notNull().default("inquiries"),
+  ownerWeeklyReport: boolean("owner_weekly_report").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, table => [index("workspaces_owner_idx").on(table.ownerId)]);
@@ -363,6 +368,8 @@ export const workspaceMembers = pgTable("workspace_members", {
   invitedEmail: text("invited_email").notNull(),
   role: text("role").notNull().default("client"),
   acceptedAt: timestamp("accepted_at"),
+  notifyNewLeads: boolean("notify_new_leads").notNull().default(true),
+  weeklyReport: boolean("weekly_report").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, table => [
   uniqueIndex("workspace_members_email_idx").on(table.workspaceId, table.invitedEmail),

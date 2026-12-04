@@ -250,7 +250,7 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function baseTemplate(content: string): string {
+function baseTemplate(content: string, footerNote = "Diese E-Mail wurde automatisch versendet. Bitte antworte nicht direkt auf diese E-Mail."): string {
   return `
 <!DOCTYPE html>
 <html lang="de">
@@ -274,7 +274,7 @@ function baseTemplate(content: string): string {
         &copy; ${new Date().getFullYear()} Trichterwerk by SUPERBRAND.marketing
       </p>
       <p style="margin:8px 0 0;color:#a1a1aa;font-size:12px;">
-        Diese E-Mail wurde automatisch versendet. Bitte antworte nicht direkt auf diese E-Mail.
+        ${footerNote}
       </p>
     </div>
   </div>
@@ -393,21 +393,47 @@ export async function sendWelcomeEmail(email: string, displayName?: string): Pro
   return sendEmail(email, "Willkommen bei Trichterwerk! 🚀", html);
 }
 
+export interface LeadNotificationOptions {
+  /** Antworten aus dem Funnel (Beschriftung und Wert), bereits gekürzt. */
+  answers?: { label: string; value: string }[];
+  /** Ziel des Buttons relativ zur App, z. B. "/workspaces/3". */
+  linkPath?: string;
+  linkLabel?: string;
+  /** Bezeichnung im Betreff und in der Überschrift, z. B. "Anfrage". */
+  noun?: string;
+  /** Name des Kundenbereichs für Kundenzugänge. */
+  workspaceName?: string;
+}
+
+const MAIL_ADDRESS = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+
+/** Reply-To nur mit einer unauffälligen Adresse setzen, nie mit Freitext. */
+export function safeReplyTo(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length <= 254 && MAIL_ADDRESS.test(trimmed) ? trimmed : undefined;
+}
+
 export async function sendLeadNotificationEmail(
-  ownerEmail: string,
+  recipient: string,
   leadData: {
     name?: string | null;
     email?: string | null;
     phone?: string | null;
     company?: string | null;
     message?: string | null;
-    answers?: Record<string, any> | null;
   },
-  funnelName: string
+  funnelName: string,
+  options: LeadNotificationOptions = {},
 ): Promise<boolean> {
-  const leadsLink = `${APP_URL}/leads`;
+  const link = `${APP_URL}${options.linkPath ?? "/leads"}`;
+  const noun = options.noun ?? "Lead";
+  const article = noun === "Lead" ? "ein neuer" : "eine neue";
+  const heading = noun === "Lead" ? "Neuer Lead eingegangen!" : `Neue ${noun} eingegangen!`;
+  const cell = "padding:8px 12px;font-size:14px;border-bottom:1px solid #f4f4f5;vertical-align:top;";
+  const row = (label: string, value: string) =>
+    `<tr><td style="${cell}color:#52525b;width:40%;"><strong>${label}</strong></td><td style="${cell}color:#18181b;white-space:pre-wrap;">${value}</td></tr>`;
 
-  // Besucher-Eingaben escapen — sonst HTML-/Link-Injection in die Owner-Mail
+  // Besucher-Eingaben escapen — sonst HTML-/Link-Injection in die Mail
   const name = leadData.name && escapeHtml(leadData.name);
   const email = leadData.email && escapeHtml(leadData.email);
   const phone = leadData.phone && escapeHtml(leadData.phone);
@@ -415,29 +441,38 @@ export async function sendLeadNotificationEmail(
   const message = leadData.message && escapeHtml(leadData.message);
 
   const fieldsHtml = [
-    name && `<tr><td style="padding:8px 12px;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;"><strong>Name:</strong></td><td style="padding:8px 12px;color:#18181b;font-size:14px;border-bottom:1px solid #f4f4f5;">${name}</td></tr>`,
-    email && `<tr><td style="padding:8px 12px;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;"><strong>E-Mail:</strong></td><td style="padding:8px 12px;color:#18181b;font-size:14px;border-bottom:1px solid #f4f4f5;"><a href="mailto:${email}">${email}</a></td></tr>`,
-    phone && `<tr><td style="padding:8px 12px;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;"><strong>Telefon:</strong></td><td style="padding:8px 12px;color:#18181b;font-size:14px;border-bottom:1px solid #f4f4f5;"><a href="tel:${phone}">${phone}</a></td></tr>`,
-    company && `<tr><td style="padding:8px 12px;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;"><strong>Firma:</strong></td><td style="padding:8px 12px;color:#18181b;font-size:14px;border-bottom:1px solid #f4f4f5;">${company}</td></tr>`,
-    message && `<tr><td style="padding:8px 12px;color:#52525b;font-size:14px;border-bottom:1px solid #f4f4f5;"><strong>Nachricht:</strong></td><td style="padding:8px 12px;color:#18181b;font-size:14px;border-bottom:1px solid #f4f4f5;">${message}</td></tr>`,
+    name && row("Name:", name),
+    email && row("E-Mail:", `<a href="mailto:${email}">${email}</a>`),
+    phone && row("Telefon:", `<a href="tel:${phone.replace(/[^+\d]/g, "")}">${phone}</a>`),
+    company && row("Firma:", company),
+    message && row("Nachricht:", message),
   ].filter(Boolean).join("");
+  const answersHtml = (options.answers ?? [])
+    .map((answer) => row(`${escapeHtml(answer.label)}:`, escapeHtml(answer.value)))
+    .join("");
+  const replyTo = safeReplyTo(leadData.email);
+  const where = options.workspaceName
+    ? `im Kundenbereich <strong>"${escapeHtml(options.workspaceName)}"</strong> über den Funnel <strong>"${escapeHtml(funnelName)}"</strong>`
+    : `über deinen Funnel <strong>"${escapeHtml(funnelName)}"</strong>`;
 
   const html = baseTemplate(`
-    <h2 style="margin:0 0 16px;color:#18181b;font-size:20px;">Neuer Lead eingegangen!</h2>
+    <h2 style="margin:0 0 16px;color:#18181b;font-size:20px;">${heading}</h2>
     <p style="margin:0 0 24px;color:#52525b;font-size:15px;line-height:1.6;">
-      Über deinen Funnel <strong>"${escapeHtml(funnelName)}"</strong> ist ein neuer Lead eingegangen.
+      Soeben ist ${where} ${article} ${escapeHtml(noun)} eingegangen.${replyTo ? " Wenn du auf diese E-Mail antwortest, geht deine Antwort direkt an die anfragende Person." : ""}
     </p>
-    <table style="width:100%;border-collapse:collapse;background:#f9fafb;border-radius:8px;overflow:hidden;margin:0 0 24px;">
-      ${fieldsHtml}
-    </table>
+    ${fieldsHtml ? `<table style="width:100%;border-collapse:collapse;background:#f9fafb;border-radius:8px;overflow:hidden;margin:0 0 24px;">${fieldsHtml}</table>` : ""}
+    ${answersHtml ? `<h3 style="margin:0 0 8px;color:#18181b;font-size:16px;">Antworten</h3><table style="width:100%;border-collapse:collapse;background:#f9fafb;border-radius:8px;overflow:hidden;margin:0 0 24px;">${answersHtml}</table>` : ""}
     <div style="text-align:center;margin:32px 0;">
-      <a href="${leadsLink}" style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:15px;">
-        Alle Leads ansehen
+      <a href="${link}" style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:15px;">
+        ${escapeHtml(options.linkLabel ?? "Alle Leads ansehen")}
       </a>
     </div>
-  `);
+  `, replyTo
+    ? "Diese E-Mail wurde automatisch versendet. Antworten gehen direkt an die anfragende Person."
+    : undefined);
 
-  return sendEmail(ownerEmail, `Neuer Lead: ${leadData.name || "Unbekannt"} via ${funnelName}`, html);
+  const subject = `Neue${noun === "Lead" ? "r" : ""} ${noun}: ${leadData.name || "Unbekannt"} via ${funnelName}`.replace(/[\r\n]+/g, " ").slice(0, 200);
+  return sendEmail(recipient, subject, html, replyTo ? { replyTo } : undefined);
 }
 
 // ============ LIFECYCLE-MAILS (server/scheduler.ts + Stripe-Webhook) ============
@@ -695,4 +730,60 @@ export async function sendBugReportNotification(report: {
     replyTo: report.reporterEmail,
     attachments,
   });
+}
+
+// ============ WOCHENBERICHT KUNDENBEREICH (server/workspace-reports.ts) ============
+
+export interface WorkspaceWeeklyReportMail {
+  workspaceId: number;
+  workspaceName: string;
+  week: { start: Date; end: Date; key: string };
+  total: number;
+  previousTotal: number;
+  visits: number;
+  open: number;
+  stale: number;
+  funnels: { name: string; leads: number; visits: number }[];
+  wording: { singular: string; plural: string };
+}
+
+const berlinDate = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" });
+
+/** Nur Kennzahlen, keine Kontaktdaten: Der Bericht kann weitergeleitet werden. */
+export async function sendWorkspaceWeeklyReportEmail(recipient: string, report: WorkspaceWeeklyReportMail): Promise<boolean> {
+  const period = `${berlinDate.format(report.week.start)} bis ${berlinDate.format(new Date(report.week.end.getTime() - 1))}`;
+  const plural = escapeHtml(report.wording.plural);
+  const rate = report.visits > 0 ? `${((report.total / report.visits) * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %` : "–";
+  const trend = report.total === report.previousTotal ? "genauso viele wie in der Vorwoche"
+    : `Vorwoche: ${report.previousTotal}`;
+  const tile = (value: string, label: string) =>
+    `<td style="padding:12px;text-align:center;background:#f9fafb;border-radius:8px;"><div style="font-size:24px;font-weight:700;color:#18181b;">${value}</div><div style="font-size:12px;color:#52525b;">${label}</div></td>`;
+  const cell = "padding:8px 12px;font-size:14px;border-bottom:1px solid #f4f4f5;";
+  const funnelRows = report.funnels.map((funnel) =>
+    `<tr><td style="${cell}color:#18181b;">${escapeHtml(funnel.name)}</td><td style="${cell}text-align:right;">${funnel.leads}</td><td style="${cell}text-align:right;">${funnel.visits}</td></tr>`).join("");
+  const staleHint = report.stale > 0
+    ? `<p style="margin:0 0 24px;padding:12px 16px;background:#fef3c7;border-radius:8px;color:#92400e;font-size:14px;line-height:1.5;"><strong>${report.stale} ${report.stale === 1 ? escapeHtml(report.wording.singular) : plural}</strong> ${report.stale === 1 ? "wartet" : "warten"} seit mehr als zwei Tagen in der Spalte „Neu“. Eine schnelle Rückmeldung erhöht die Chance auf einen Auftrag deutlich.</p>`
+    : "";
+
+  const html = baseTemplate(`
+    <h2 style="margin:0 0 8px;color:#18181b;font-size:20px;">Wochenbericht: ${escapeHtml(report.workspaceName)}</h2>
+    <p style="margin:0 0 24px;color:#52525b;font-size:14px;">${period}</p>
+    <table style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 0 8px;"><tr>
+      ${tile(String(report.total), `neue ${plural}`)}${tile(String(report.visits), "Besuche")}${tile(rate, "Abschlussquote")}
+    </tr></table>
+    <p style="margin:0 0 24px;color:#52525b;font-size:13px;text-align:center;">${trend} · aktuell offen in „Neu“: ${report.open}</p>
+    ${staleHint}
+    <table style="width:100%;border-collapse:collapse;background:#ffffff;margin:0 0 24px;">
+      <tr><th style="${cell}text-align:left;color:#52525b;">Funnel</th><th style="${cell}text-align:right;color:#52525b;">${plural}</th><th style="${cell}text-align:right;color:#52525b;">Besuche</th></tr>
+      ${funnelRows}
+    </table>
+    <div style="text-align:center;margin:32px 0;">
+      <a href="${APP_URL}/workspaces/${report.workspaceId}" style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:15px;">
+        Kundenbereich öffnen
+      </a>
+    </div>
+    <p style="margin:0;color:#a1a1aa;font-size:12px;line-height:1.5;">Besuche zählt Trichterwerk ohne Cookies je Aufruf des Funnels. Den Wochenbericht kannst du im Kundenbereich unter „Meine Benachrichtigungen“ abbestellen.</p>
+  `);
+  const subject = `Wochenbericht ${report.workspaceName}: ${report.total} neue ${report.wording.plural}`.replace(/[\r\n]+/g, " ").slice(0, 200);
+  return sendEmail(recipient, subject, html);
 }

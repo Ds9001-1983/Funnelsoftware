@@ -13,7 +13,6 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
   sendWelcomeEmail,
-  sendLeadNotificationEmail,
   sendLeadLimitReachedEmail,
   sendPaymentFailedEmail,
   sendTeamInviteEmail,
@@ -60,6 +59,7 @@ import { registerFunnelHandoverRoutes } from "./funnel-handover-routes";
 import { registerContentReportRoutes } from "./content-report-routes";
 import { registerAccountExportRoutes } from "./account-export-routes";
 import { registerRecruitingRoutes } from "./recruiting-routes";
+import { notifyNewLead } from "./lead-notifications";
 import { registerBuilderLibraryRoutes } from "./builder-library-routes";
 import { registerMediaAsset } from "./builder-library";
 import { AccountFileError, removeSupportFile, withOwnedUpload, withActiveAccount } from "./account-files";
@@ -1737,10 +1737,9 @@ export async function registerRoutes(
         sendWebhook(funnel.webhookUrl, payload, funnel.webhookSecret).catch(() => {});
       }
 
-      // E-Mail an Funnel-Owner — abbestellbar über Settings → Benachrichtigungen
-      if (!leadLocked && owner?.email && owner.leadNotificationsEnabled !== false) {
-        sendLeadNotificationEmail(owner.email, lead, funnel.name).catch(() => {});
-      }
+      // E-Mail an Funnel-Owner (abbestellbar über Settings → Benachrichtigungen)
+      // und an Kundenzugänge des zugeordneten Kundenbereichs.
+      notifyNewLead({ funnel, lead, owner, locked: leadLocked }).catch(() => {});
 
       // Async: Server-Side Meta Conversions API. DSGVO: nur bei aktivem
       // Marketing-Consent des Besuchers feuern. Funktioniert nur, wenn der

@@ -3,14 +3,14 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
   acceptWorkspaceInvitationSchema, assignWorkspaceFunnelsSchema, createWorkspaceSchema,
-  inviteWorkspaceMemberSchema, updateWorkspaceSchema,
+  inviteWorkspaceMemberSchema, updateWorkspaceNotificationsSchema, updateWorkspaceSchema,
 } from "@shared/workspace-contract";
 import { isAuthenticated, requireVerifiedEmail } from "./auth";
 import { sendWorkspaceInviteEmail } from "./email";
 import {
   acceptWorkspaceInvitation, assignWorkspaceFunnels, createWorkspace, deleteWorkspace, getWorkspaceAccess,
-  getWorkspaceFunnels, getWorkspaceLeads, inviteWorkspaceMember, listWorkspaceInvitations,
-  listWorkspaceMembers, listWorkspaces, removeWorkspaceMember, renameWorkspace, WorkspaceError,
+  getWorkspaceFunnels, getWorkspaceLeads, getWorkspaceNotifications, inviteWorkspaceMember, listWorkspaceInvitations,
+  listWorkspaceMembers, listWorkspaces, removeWorkspaceMember, renameWorkspace, updateWorkspaceNotifications, WorkspaceError,
 } from "./workspaces";
 
 const positiveId = z.string().regex(/^[1-9]\d*$/).transform(Number).refine(Number.isSafeInteger);
@@ -57,20 +57,26 @@ export function registerWorkspaceRoutes(app: Express) {
 
   app.post("/api/workspaces", ...auth, handle(async (req, res) => {
     const { userId, verifiedEmail } = actor(req);
-    const { name } = createWorkspaceSchema.parse(req.body);
-    res.status(201).json(await createWorkspace(userId, verifiedEmail, name));
+    const { name, entryKind } = createWorkspaceSchema.parse(req.body);
+    res.status(201).json(await createWorkspace(userId, verifiedEmail, name, entryKind));
   }));
 
   app.get("/api/workspaces/:id", ...auth, handle(async (req, res) => {
     const { userId, verifiedEmail } = actor(req);
     const { userId: _actorId, ...workspace } = await getWorkspaceAccess(id(req), userId, verifiedEmail, { requirePro: false });
-    res.json(workspace);
+    res.json({ ...workspace, notifications: await getWorkspaceNotifications(workspace.id, userId, verifiedEmail) });
+  }));
+
+  app.patch("/api/workspaces/:id/notifications", ...auth, handle(async (req, res) => {
+    const { userId, verifiedEmail } = actor(req);
+    const input = updateWorkspaceNotificationsSchema.parse(req.body);
+    res.json(await updateWorkspaceNotifications(id(req), userId, verifiedEmail, input));
   }));
 
   app.patch("/api/workspaces/:id", ...auth, handle(async (req, res) => {
     const { userId, verifiedEmail } = actor(req);
-    const { name } = updateWorkspaceSchema.parse(req.body);
-    const { userId: _actorId, ...workspace } = await renameWorkspace(id(req), userId, verifiedEmail, name);
+    const { name, entryKind } = updateWorkspaceSchema.parse(req.body);
+    const { userId: _actorId, ...workspace } = await renameWorkspace(id(req), userId, verifiedEmail, name, entryKind);
     res.json(workspace);
   }));
 

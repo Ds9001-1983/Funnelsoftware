@@ -187,6 +187,31 @@ describe.skipIf(!connection)("recruiting authorization, transitions and atomic o
     expect(funnel.leads).toBe(1);
   });
 
+  it("sends replies to an active customer access of the funnel's workspace and falls back to the owner", async () => {
+    const f = await fixture();
+    const workspace = await spaces.createWorkspace(f.owner.id, f.owner.email, "Ofenwelt");
+    await spaces.assignWorkspaceFunnels(workspace.id, f.owner.id, f.owner.email, [f.funnel.id]);
+    const invite = await spaces.inviteWorkspaceMember(workspace.id, f.owner.id, f.owner.email, f.client.email);
+    // Nur angenommene Kundenzugänge dieses Funnels sind erlaubt.
+    await expect(service.saveRecruitingRule(f.funnel.id, f.owner.id, ruleInput({ trigger: "created", stageId: null, replyToUserId: f.client.id })))
+      .rejects.toMatchObject({ status: 400 });
+    await spaces.acceptWorkspaceInvitation(invite.id, f.client.id, f.client.email);
+    await expect(service.saveRecruitingRule(f.funnel.id, f.owner.id, ruleInput({ trigger: "created", stageId: null, replyToUserId: f.other.id })))
+      .rejects.toMatchObject({ status: 400 });
+    const rule = await service.saveRecruitingRule(f.funnel.id, f.owner.id, ruleInput({ trigger: "created", stageId: null, replyToUserId: f.client.id }));
+    expect(rule.replyToUserId).toBe(f.client.id);
+    const rules = await service.getRecruitingRules(f.funnel.id, f.owner.id);
+    expect(rules.replyToOptions).toEqual([
+      { userId: null, email: f.owner.email, label: "An mich" },
+      { userId: f.client.id, email: f.client.email, label: "An den Kundenzugang" },
+    ]);
+    const viaClient = await storage.createLead({ funnelId: f.funnel.id, email: `reply-${f.suffix}@example.com`, name: "Antwort" }, f.owner.id);
+    expect((await jobsFor(viaClient.id))[0]).toMatchObject({ replyTo: f.client.email });
+    await spaces.removeWorkspaceMember(workspace.id, invite.id, f.owner.id, f.owner.email);
+    const viaOwner = await storage.createLead({ funnelId: f.funnel.id, email: `fallback-${f.suffix}@example.com`, name: "Rückfall" }, f.owner.id);
+    expect((await jobsFor(viaOwner.id))[0]).toMatchObject({ replyTo: f.owner.email });
+  });
+
   it("does not queue mail for missing email, unverified owners or Free owners", async () => {
     const f = await fixture();
     await service.saveRecruitingRule(f.funnel.id, f.owner.id, ruleInput({ trigger: "created", stageId: null }));

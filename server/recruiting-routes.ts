@@ -8,7 +8,7 @@ import { leads, recruitingMailRules } from "@shared/schema";
 import { changeStageSchema, pipelineUpdateSchema, mailRuleInputSchema, renderRecruitingText } from "@shared/recruiting-contract";
 import { isAuthenticated, requireVerifiedEmail } from "./auth";
 import { getWorkspaceFunnelAccess, getWorkspaceLeads, WorkspaceError } from "./workspaces";
-import { getRecruitingBoard, updateRecruitingPipeline, getRecruitingRules, saveRecruitingRule, changeRecruitingStage, getRecruitingHistory, recruitingOwner, requireRecruitingPro, RecruitingError } from "./recruiting";
+import { getRecruitingBoard, updateRecruitingPipeline, getRecruitingRules, saveRecruitingRule, changeRecruitingStage, getRecruitingHistory, recruitingOwner, requireRecruitingPro, resolveReplyTo, RecruitingError } from "./recruiting";
 import { sendRecruitingEmail } from "./email";
 
 const idSchema = z.coerce.number().int().positive();
@@ -72,7 +72,8 @@ export function registerRecruitingRoutes(app: Express) {
       const [rule] = await db.select().from(recruitingMailRules).where(and(eq(recruitingMailRules.id, ruleId), eq(recruitingMailRules.funnelId, funnelId)));
       if (!rule) throw new RecruitingError(404, "Mailregel nicht gefunden");
       const values = { name: "Max Beispiel", company: "Beispielfirma", funnel: funnel.name };
-      const result = await sendRecruitingEmail({ recipient: owner.email, replyTo: owner.email, senderName: rule.senderName, subject: `[Test] ${renderRecruitingText(rule.subject, values)}`, body: renderRecruitingText(rule.body, values) });
+      const replyTo = await resolveReplyTo(db, funnelId, owner, rule.replyToUserId);
+      const result = await sendRecruitingEmail({ recipient: owner.email, replyTo, senderName: rule.senderName, subject: `[Test] ${renderRecruitingText(rule.subject, values)}`, body: renderRecruitingText(rule.body, values) });
       if (result.status !== "sent") return res.status(502).json({ error: "Die Testmail konnte nicht bestätigt werden. Bitte prüfe die Versandeinstellungen.", code: result.errorCode });
       res.json({ sent: true });
     } catch (error) { fail(res, error); }

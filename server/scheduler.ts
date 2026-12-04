@@ -12,6 +12,7 @@
 
 import { accountErasurePending } from "./erasure-journal";
 import { purgeFunnelHandovers } from "./funnel-handovers";
+import { runWorkspaceWeeklyReportJob } from "./workspace-reports";
 import { markOwnerNotified, pendingOwnerNotices, purgeContentReports } from "./content-reports";
 import { sendContentRemovalNotice } from "./email";
 import { categoryLabel } from "@shared/content-report";
@@ -168,6 +169,10 @@ export async function tick(): Promise<void> {
     ["Meldungs-Aufbewahrung", async () => {
       const deleted = await purgeContentReports();
       if (deleted) console.log(`[scheduler] Inhaltsmeldungen: ${deleted} entschiedene Meldungen gelöscht`);
+    }],
+    ["Wochenbericht Kundenbereiche", async () => {
+      const sent = await runWorkspaceWeeklyReportJob();
+      if (sent) console.log(`[scheduler] Wochenberichte: ${sent} Mails versendet`);
     }],
     ["Übergabe-Aufbewahrung", async () => {
       const deleted = await purgeFunnelHandovers();

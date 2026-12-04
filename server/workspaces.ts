@@ -3,8 +3,10 @@ import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import {
   funnels, leads, leadSchema, users, workspaces, workspaceMembers, workspaceFunnels,
 } from "@shared/schema";
+import { workspaceEntryKindSchema } from "@shared/workspace-contract";
 import type {
-  WorkspaceFunnel, WorkspaceInvitation, WorkspaceLead, WorkspaceMember, WorkspaceRole, WorkspaceSummary,
+  WorkspaceEntryKind, WorkspaceFunnel, WorkspaceInvitation, WorkspaceLead, WorkspaceMember, WorkspaceNotifications,
+  WorkspaceRole, WorkspaceSummary,
 } from "@shared/workspace-contract";
 import { db } from "./db";
 import { getUserPlan } from "./auth";
@@ -40,6 +42,11 @@ async function verifiedUser(userId: number, verifiedEmail: string | null, execut
   return user;
 }
 
+export function entryKindOf(workspace: Pick<WorkspaceRow, "entryKind">): WorkspaceEntryKind {
+  const parsed = workspaceEntryKindSchema.safeParse(workspace.entryKind);
+  return parsed.success ? parsed.data : "inquiries";
+}
+
 function summary(workspace: WorkspaceRow, role: WorkspaceRole, owner: Parameters<typeof getUserPlan>[0]): WorkspaceSummary {
   const ownerPlan = getUserPlan(owner);
   const paused = ownerPlan === "free";
@@ -48,6 +55,7 @@ function summary(workspace: WorkspaceRow, role: WorkspaceRole, owner: Parameters
     role, ownerPlan, paused,
     canManage: role === "owner" && !paused,
     canChangeStatus: !paused,
+    entryKind: entryKindOf(workspace),
     createdAt: workspace.createdAt.toISOString(), updatedAt: workspace.updatedAt.toISOString(),
   };
 }
@@ -111,10 +119,10 @@ export async function listWorkspaces(userId: number, verifiedEmail: string | nul
   return rows.filter(row => !pending.has(row.owner.erasureKey)).map((row) => summary(row.workspace, row.workspace.ownerId === userId ? "owner" : "client", row.owner));
 }
 
-export async function createWorkspace(userId: number, verifiedEmail: string | null, name: string): Promise<WorkspaceSummary> {
+export async function createWorkspace(userId: number, verifiedEmail: string | null, name: string, entryKind: WorkspaceEntryKind = "inquiries"): Promise<WorkspaceSummary> {
   const user = await verifiedUser(userId, verifiedEmail, db);
   if (getUserPlan(user) === "free") throw new WorkspaceError(403, "Kundenbereiche sind im Pro-Plan enthalten.", "PRO_REQUIRED");
-  const [workspace] = await db.insert(workspaces).values({ ownerId: userId, name }).returning();
+  const [workspace] = await db.insert(workspaces).values({ ownerId: userId, name, entryKind }).returning();
   return summary(workspace, "owner", user);
 }
 
@@ -122,14 +130,90 @@ export async function lockWorkspace(workspaceId: number, executor: Executor) {
   await executor.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, workspaceId)).for("update");
 }
 
-export async function renameWorkspace(workspaceId: number, userId: number, verifiedEmail: string | null, name: string) {
+export async function renameWorkspace(workspaceId: number, userId: number, verifiedEmail: string | null, name: string, entryKind?: WorkspaceEntryKind) {
   return db.transaction(async (tx) => {
     await lockWorkspace(workspaceId, tx);
     const access = await getWorkspaceAccess(workspaceId, userId, verifiedEmail, { ownerOnly: true }, tx);
-    const [updated] = await tx.update(workspaces).set({ name, updatedAt: new Date() })
+    const [updated] = await tx.update(workspaces).set({ name, ...(entryKind ? { entryKind } : {}), updatedAt: new Date() })
       .where(eq(workspaces.id, workspaceId)).returning();
-    return { ...access, name: updated.name, updatedAt: updated.updatedAt.toISOString() };
+    return { ...access, name: updated.name, entryKind: entryKindOf(updated), updatedAt: updated.updatedAt.toISOString() };
   });
+}
+
+/** Einstellungen der angemeldeten Person. Auch in pausierten Bereichen abrufbar, damit Mails abbestellt werden können. */
+export async function getWorkspaceNotifications(workspaceId: number, userId: number, verifiedEmail: string | null, executor: Executor = db): Promise<WorkspaceNotifications> {
+  const access = await getWorkspaceAccess(workspaceId, userId, verifiedEmail, { requirePro: false }, executor);
+  if (access.role === "owner") {
+    const [row] = await executor.select({ weeklyReport: workspaces.ownerWeeklyReport }).from(workspaces).where(eq(workspaces.id, workspaceId));
+    if (!row) throw missing();
+    return { newLeads: null, weeklyReport: row.weeklyReport };
+  }
+  const [member] = await executor.select({ newLeads: workspaceMembers.notifyNewLeads, weeklyReport: workspaceMembers.weeklyReport })
+    .from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)));
+  if (!member) throw missing();
+  return member;
+}
+
+export async function updateWorkspaceNotifications(
+  workspaceId: number, userId: number, verifiedEmail: string | null,
+  input: { newLeads?: boolean; weeklyReport?: boolean },
+): Promise<WorkspaceNotifications> {
+  return db.transaction(async (tx) => {
+    await lockWorkspace(workspaceId, tx);
+    const access = await getWorkspaceAccess(workspaceId, userId, verifiedEmail, { requirePro: false }, tx);
+    if (access.role === "owner") {
+      if (input.newLeads !== undefined) {
+        throw new WorkspaceError(400, "Mails zu neuen Leads deiner Funnels steuerst du unter Einstellungen → Benachrichtigungen.");
+      }
+      if (input.weeklyReport !== undefined) {
+        await tx.update(workspaces).set({ ownerWeeklyReport: input.weeklyReport }).where(eq(workspaces.id, workspaceId));
+      }
+    } else {
+      await tx.update(workspaceMembers).set({
+        ...(input.newLeads !== undefined ? { notifyNewLeads: input.newLeads } : {}),
+        ...(input.weeklyReport !== undefined ? { weeklyReport: input.weeklyReport } : {}),
+      }).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)));
+    }
+    return getWorkspaceNotifications(workspaceId, userId, verifiedEmail, tx);
+  });
+}
+
+export interface NewLeadRecipient {
+  userId: number;
+  email: string;
+  workspaceId: number;
+  workspaceName: string;
+  entryKind: WorkspaceEntryKind;
+}
+
+/**
+ * Kundenzugänge, die über eine neue Anfrage dieses Funnels informiert werden.
+ * Pausierte Bereiche (Betreiber im Free-Plan) benachrichtigen niemanden, wie
+ * auch das Board für Kunden dann gesperrt ist.
+ */
+export async function newLeadRecipients(funnelId: number, ownerId: number): Promise<NewLeadRecipient[]> {
+  const [row] = await db.select({
+    workspace: workspaces,
+    owner: { erasureKey: users.erasureKey, deletedAt: users.deletedAt, isAdmin: users.isAdmin, isPro: users.isPro, trialEndsAt: users.trialEndsAt },
+  }).from(workspaceFunnels)
+    .innerJoin(workspaces, eq(workspaces.id, workspaceFunnels.workspaceId))
+    .innerJoin(funnels, eq(funnels.id, workspaceFunnels.funnelId))
+    .innerJoin(users, eq(users.id, workspaces.ownerId))
+    .where(and(eq(workspaceFunnels.funnelId, funnelId), eq(workspaces.ownerId, ownerId), eq(funnels.userId, ownerId),
+      isNull(funnels.deletedAt), isNull(users.deletedAt)));
+  if (!row || getUserPlan(row.owner) === "free" || await accountErasurePending(row.owner)) return [];
+  const members = await db.select({ userId: users.id, email: users.email, erasureKey: users.erasureKey, deletedAt: users.deletedAt })
+    .from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId))
+    .where(and(
+      eq(workspaceMembers.workspaceId, row.workspace.id), eq(workspaceMembers.role, "client"),
+      isNotNull(workspaceMembers.acceptedAt), eq(workspaceMembers.notifyNewLeads, true),
+      isNull(users.deletedAt), isNotNull(users.emailVerifiedAt),
+    ));
+  const pending = await committedAccountKeys();
+  return members.filter((member) => !pending.has(member.erasureKey)).map((member) => ({
+    userId: member.userId, email: member.email, workspaceId: row.workspace.id,
+    workspaceName: row.workspace.name, entryKind: entryKindOf(row.workspace),
+  }));
 }
 
 export async function deleteWorkspace(workspaceId: number, userId: number, verifiedEmail: string | null) {

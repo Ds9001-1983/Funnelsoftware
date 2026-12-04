@@ -4,13 +4,13 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
   funnels, leads, users, funnelRecruitingConfigs, recruitingMailRules,
-  recruitingMailJobs, leadStageEvents,
+  recruitingMailJobs, leadStageEvents, workspaceFunnels, workspaceMembers, workspaces,
   leadSchema, type User,
 } from "@shared/schema";
 import {
   DEFAULT_PIPELINE, pipelineStageSchema, renderRecruitingText,
   type PipelineStage, type RecruitingBoard, type RecruitingPipeline,
-  type RecruitingMailRule, type MailRuleInput, type RecruitingHistoryEntry,
+  type RecruitingMailRule, type MailRuleInput, type RecruitingHistoryEntry, type RecruitingRulesResponse,
 } from "@shared/recruiting-contract";
 import { computeLockedLeadIds, maskLockedLeads } from "./lead-limits";
 import { lockWorkspace, getWorkspaceFunnelAccess } from "./workspaces";
@@ -57,6 +57,25 @@ async function lockFunnel(tx: Tx, funnelId: number, ownerId: number) {
   return funnel;
 }
 
+/** Aktive Kundenzugänge des Bereichs, dem der Funnel zugeordnet ist: mögliche Antwortadressen. */
+export async function memberReplyTargets(executor: Tx | typeof db, funnelId: number, ownerId: number): Promise<{ userId: number; email: string }[]> {
+  return executor.select({ userId: users.id, email: users.email }).from(workspaceFunnels)
+    .innerJoin(workspaces, eq(workspaces.id, workspaceFunnels.workspaceId))
+    .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, workspaces.id))
+    .innerJoin(users, eq(users.id, workspaceMembers.userId))
+    .where(and(
+      eq(workspaceFunnels.funnelId, funnelId), eq(workspaces.ownerId, ownerId), eq(workspaceMembers.role, "client"),
+      sql`${workspaceMembers.acceptedAt} IS NOT NULL`, sql`${users.deletedAt} IS NULL`, sql`${users.emailVerifiedAt} IS NOT NULL`,
+    ));
+}
+
+/** Antwortadresse einer Regel; fällt auf den Betreiber zurück, sobald der Zugang nicht mehr gilt. */
+export async function resolveReplyTo(executor: Tx | typeof db, funnelId: number, owner: Pick<User, "id" | "email">, replyToUserId: number | null) {
+  if (!replyToUserId) return owner.email;
+  const target = (await memberReplyTargets(executor, funnelId, owner.id)).find(member => member.userId === replyToUserId);
+  return target?.email ?? owner.email;
+}
+
 /** Muss innerhalb derselben Transaktion wie Lead-Erstellung/Statuswechsel laufen. */
 export async function queueRecruitingEmails(tx: Tx, lead: LeadRow, trigger: "created" | "stage_entered") {
   if (!lead.email || !lead.email.includes("@")) return;
@@ -74,7 +93,7 @@ export async function queueRecruitingEmails(tx: Tx, lead: LeadRow, trigger: "cre
     const values = { name: lead.name, company: lead.company, funnel: funnel.name };
     await tx.insert(recruitingMailJobs).values({
       leadId: lead.id, ruleId: rule.id, ownerId: owner.id, stageId: target,
-      recipient: lead.email, replyTo: owner.email, senderName: rule.senderName,
+      recipient: lead.email, replyTo: await resolveReplyTo(tx, funnel.id, owner, rule.replyToUserId), senderName: rule.senderName,
       subject: renderRecruitingText(rule.subject, values).replace(/[\r\n]/g, " "),
       body: renderRecruitingText(rule.body, values),
     }).onConflictDoNothing();
@@ -141,12 +160,16 @@ export async function changeRecruitingStage(options: ChangeStageOptions) {
 }
 
 function toRule(row: typeof recruitingMailRules.$inferSelect): RecruitingMailRule {
-  return { id: row.id, funnelId: row.funnelId, ruleKey: row.ruleKey, version: row.version, trigger: row.trigger as RecruitingMailRule["trigger"], stageId: row.stageId, subject: row.subject, body: row.body, senderName: row.senderName, enabled: row.enabled };
+  return { id: row.id, funnelId: row.funnelId, ruleKey: row.ruleKey, version: row.version, trigger: row.trigger as RecruitingMailRule["trigger"], stageId: row.stageId, subject: row.subject, body: row.body, senderName: row.senderName, replyToUserId: row.replyToUserId, enabled: row.enabled };
 }
-export async function getRecruitingRules(funnelId: number, ownerId: number) {
+export async function getRecruitingRules(funnelId: number, ownerId: number): Promise<RecruitingRulesResponse> {
   const { owner } = await recruitingOwner(funnelId, ownerId); requireRecruitingPro(owner);
   const rows = await db.select().from(recruitingMailRules).where(eq(recruitingMailRules.funnelId, funnelId));
-  return { rules: rows.map(toRule), replyTo: owner.email };
+  const members = await memberReplyTargets(db, funnelId, ownerId);
+  return {
+    rules: rows.map(toRule), replyTo: owner.email,
+    replyToOptions: [{ userId: null, email: owner.email, label: "An mich" }, ...members.map(member => ({ userId: member.userId, email: member.email, label: "An den Kundenzugang" }))],
+  };
 }
 export async function saveRecruitingRule(funnelId: number, ownerId: number, input: MailRuleInput) {
   const { owner } = await recruitingOwner(funnelId, ownerId); requireRecruitingPro(owner);
@@ -156,7 +179,11 @@ export async function saveRecruitingRule(funnelId: number, ownerId: number, inpu
     const ruleKey = input.trigger === "created" ? "created" : `stage:${input.stageId}`;
     const [existing] = await tx.select().from(recruitingMailRules).where(and(eq(recruitingMailRules.funnelId, funnelId), eq(recruitingMailRules.ruleKey, ruleKey)));
     if ((existing?.version ?? 0) !== input.expectedVersion) throw new RecruitingError(409, "Die Mailregel wurde inzwischen geändert.", "VERSION_CONFLICT");
-    const { expectedVersion: _, ...fields } = input;
+    if (input.replyToUserId && !(await memberReplyTargets(tx, funnelId, ownerId)).some(member => member.userId === input.replyToUserId)) {
+      throw new RecruitingError(400, "Antworten können nur an dich oder an einen aktiven Kundenzugang dieses Funnels gehen.");
+    }
+    const { expectedVersion: _, ...rest } = input;
+    const fields = { ...rest, replyToUserId: input.replyToUserId ?? null };
     const [row] = await tx.insert(recruitingMailRules).values({ funnelId, ruleKey, ...fields, version: (existing?.version ?? 0) + 1 })
       .onConflictDoUpdate({ target: [recruitingMailRules.funnelId, recruitingMailRules.ruleKey], set: { ...fields, version: (existing?.version ?? 0) + 1, updatedAt: new Date() } }).returning();
     if (!row.enabled) await tx.update(recruitingMailJobs).set({ status: "cancelled", errorCode: "RULE_DISABLED" }).where(and(eq(recruitingMailJobs.ruleId, row.id), eq(recruitingMailJobs.status, "pending")));
