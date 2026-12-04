@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("./marketing-consent", () => ({ purgeMarketingConsentProofs: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("./account-files", () => ({ removeSupportFile: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("./workspace-reports", () => ({ runWorkspaceWeeklyReportJob: vi.fn().mockResolvedValue(0) }));
 import { removeSupportFile } from "./account-files";
 
 // Storage + E-Mail mocken — die Job-Logik (Reihenfolge, Cutoffs, Dedupe-Gates)

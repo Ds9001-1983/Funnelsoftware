@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
-import { funnels, leads, users, workspaceFunnels, workspaceMembers, workspaces } from "@shared/schema";
+import { and, eq, inArray, like } from "drizzle-orm";
+import { analyticsEvents, emailLog, funnels, leads, users, workspaceFunnels, workspaceMembers, workspaces } from "@shared/schema";
 
 // Never infer a connection from DATABASE_URL or a project .env file.
 const connection = process.env.WORKSPACE_TEST_DATABASE_URL;
@@ -15,6 +15,7 @@ if (connection) {
 
 describe.skipIf(!connection)("workspace access and persistence", () => {
   let api: typeof import("./workspaces");
+  let reports: typeof import("./workspace-reports");
   let database: typeof import("./db");
   const createdUsers: number[] = [];
   const previousConnection = process.env.DATABASE_URL;
@@ -22,6 +23,7 @@ describe.skipIf(!connection)("workspace access and persistence", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = connection;
     api = await import("./workspaces");
+    reports = await import("./workspace-reports");
     database = await import("./db");
   });
 
@@ -173,5 +175,77 @@ describe.skipIf(!connection)("workspace access and persistence", () => {
     expect(await database.db.select().from(workspaceMembers).where(eq(workspaceMembers.id, f.invite.id))).toHaveLength(0);
     expect(await database.db.select().from(workspaceFunnels).where(eq(workspaceFunnels.workspaceId, f.workspace.id))).toHaveLength(0);
     expect(await database.db.select().from(users).where(eq(users.id, f.client.id))).toHaveLength(1);
+  });
+  it("stores whether a customer area shows inquiries or applications", async () => {
+    const f = await fixture();
+    expect(f.workspace.entryKind).toBe("inquiries");
+    const renamed = await api.renameWorkspace(f.workspace.id, f.owner.id, f.owner.email, "Pflege Kunde", "applications");
+    expect(renamed).toMatchObject({ name: "Pflege Kunde", entryKind: "applications" });
+    const kept = await api.renameWorkspace(f.workspace.id, f.owner.id, f.owner.email, "Pflege Kunde 2");
+    expect(kept.entryKind).toBe("applications");
+    const recruiting = await api.createWorkspace(f.owner.id, f.owner.email, "Recruiting", "applications");
+    expect(recruiting.entryKind).toBe("applications");
+  });
+
+  it("notifies accepted clients about new inquiries until they opt out or the agency is paused", async () => {
+    const f = await fixture();
+    expect(await api.newLeadRecipients(f.funnel.id, f.owner.id)).toEqual([]);
+    await api.acceptWorkspaceInvitation(f.invite.id, f.client.id, f.client.email);
+    expect(await api.newLeadRecipients(f.funnel.id, f.owner.id)).toEqual([{
+      userId: f.client.id, email: f.client.email, workspaceId: f.workspace.id, workspaceName: "Kunde", entryKind: "inquiries",
+    }]);
+    expect(await api.newLeadRecipients(f.unrelated.id, f.owner.id)).toEqual([]);
+    expect(await api.newLeadRecipients(f.funnel.id, f.other.id)).toEqual([]);
+    expect(await api.getWorkspaceNotifications(f.workspace.id, f.client.id, f.client.email)).toEqual({ newLeads: true, weeklyReport: true });
+    expect(await api.updateWorkspaceNotifications(f.workspace.id, f.client.id, f.client.email, { newLeads: false }))
+      .toEqual({ newLeads: false, weeklyReport: true });
+    expect(await api.newLeadRecipients(f.funnel.id, f.owner.id)).toEqual([]);
+    await api.updateWorkspaceNotifications(f.workspace.id, f.client.id, f.client.email, { newLeads: true });
+    await expect(api.updateWorkspaceNotifications(f.workspace.id, f.owner.id, f.owner.email, { newLeads: false })).rejects.toMatchObject({ status: 400 });
+    expect(await api.updateWorkspaceNotifications(f.workspace.id, f.owner.id, f.owner.email, { weeklyReport: false }))
+      .toEqual({ newLeads: null, weeklyReport: false });
+    await expect(api.updateWorkspaceNotifications(f.workspace.id, f.other.id, f.other.email, { weeklyReport: false })).rejects.toMatchObject({ status: 404 });
+    await database.db.update(users).set({ isPro: false, trialEndsAt: null }).where(eq(users.id, f.owner.id));
+    expect(await api.newLeadRecipients(f.funnel.id, f.owner.id)).toEqual([]);
+    // Abbestellen bleibt auch im pausierten Bereich möglich.
+    expect(await api.updateWorkspaceNotifications(f.workspace.id, f.client.id, f.client.email, { weeklyReport: false }))
+      .toEqual({ newLeads: true, weeklyReport: false });
+  });
+
+  it("builds the weekly report from the last calendar week and sends it once per recipient", async () => {
+    const f = await fixture();
+    await api.acceptWorkspaceInvitation(f.invite.id, f.client.id, f.client.email);
+    await database.db.delete(leads).where(eq(leads.funnelId, f.funnel.id));
+    await database.db.insert(leads).values([
+      { userId: f.owner.id, funnelId: f.funnel.id, createdAt: new Date("2026-11-24T10:00:00Z"), status: "new" },
+      { userId: f.owner.id, funnelId: f.funnel.id, createdAt: new Date("2026-11-27T10:00:00Z"), status: "contacted", stageId: "contacted" },
+      { userId: f.owner.id, funnelId: f.funnel.id, createdAt: new Date("2026-11-18T10:00:00Z"), status: "new" },
+      { userId: f.owner.id, funnelId: f.funnel.id, createdAt: new Date("2026-12-01T20:00:00Z"), status: "new" },
+    ]);
+    await database.db.insert(analyticsEvents).values([
+      { funnelId: f.funnel.id, eventType: "view", timestamp: new Date("2026-11-24T09:00:00Z") },
+      { funnelId: f.funnel.id, eventType: "view", timestamp: new Date("2026-11-25T09:00:00Z") },
+      { funnelId: f.funnel.id, eventType: "pageView", timestamp: new Date("2026-11-25T09:00:00Z") },
+      { funnelId: f.funnel.id, eventType: "view", timestamp: new Date("2026-11-30T09:00:00Z") },
+    ]);
+    const now = new Date("2026-12-02T08:00:00Z");
+    const report = await reports.buildWorkspaceWeeklyReport(f.workspace.id, reports.lastCompletedWeek(now), now);
+    expect(report).toMatchObject({
+      workspaceName: "Kunde", entryKind: "inquiries", total: 2, previousTotal: 1, visits: 2, open: 3, stale: 2,
+      funnels: [{ id: f.funnel.id, name: "Freigegeben", leads: 2, visits: 2 }],
+    });
+    await api.updateWorkspaceNotifications(f.workspace.id, f.client.id, f.client.email, { weeklyReport: false });
+    await reports.runWorkspaceWeeklyReportJob(now);
+    await api.updateWorkspaceNotifications(f.workspace.id, f.client.id, f.client.email, { weeklyReport: true });
+    await reports.runWorkspaceWeeklyReportJob(now);
+    await reports.runWorkspaceWeeklyReportJob(new Date("2026-12-03T08:00:00Z"));
+    const logged = await database.db.select({ userId: emailLog.userId, periodKey: emailLog.periodKey }).from(emailLog)
+      .where(and(inArray(emailLog.userId, [f.owner.id, f.client.id]), like(emailLog.emailType, "workspace_weekly_report:%")));
+    expect(logged.sort((a, b) => a.userId - b.userId)).toEqual([
+      { userId: f.owner.id, periodKey: "2026-W48" }, { userId: f.client.id, periodKey: "2026-W48" },
+    ].sort((a, b) => a.userId - b.userId));
+    // Montag vor 7 Uhr: noch kein Bericht für die neue Woche.
+    await reports.runWorkspaceWeeklyReportJob(new Date("2026-12-07T05:00:00Z"));
+    expect(await database.db.select().from(emailLog).where(and(eq(emailLog.userId, f.owner.id), eq(emailLog.periodKey, "2026-W49")))).toHaveLength(0);
   });
 });

@@ -59,6 +59,7 @@ test("Bewerberprozess mit Mailregeln und getrenntem Kundenzugang", async ({ page
 
     await page.goto("/workspaces");
     await page.getByLabel("Name des neuen Kundenbereichs").fill(`Kunde ${id}`);
+    await page.getByLabel("Der Bereich zeigt").selectOption("applications");
     await page.getByRole("button", { name: "Kundenbereich anlegen", exact: true }).click();
     await page.waitForURL(/\/workspaces\/\d+$/);
     const workspaceId = Number(page.url().split("/").pop());
@@ -77,6 +78,13 @@ test("Bewerberprozess mit Mailregeln und getrenntem Kundenzugang", async ({ page
     await clientPage.getByRole("link", { name: `Kunde ${id} Kundenzugang` }).click();
     await expect(clientPage.getByTestId(`recruiting-lead-${lead.id}`)).toBeVisible();
     await expect(clientPage.getByRole("button", { name: "Board & E-Mails" })).toHaveCount(0);
+    // Eigene Benachrichtigungen des Kundenzugangs, standardmäßig an.
+    await expect(clientPage.getByRole("switch", { name: "E-Mail bei jeder neuen Bewerbung" })).toBeChecked();
+    await clientPage.getByRole("switch", { name: "Wochenbericht jeden Montag" }).click();
+    await expect(clientPage.getByText("Benachrichtigung gespeichert", { exact: true })).toBeVisible();
+    await expect(clientPage.getByRole("switch", { name: "Wochenbericht jeden Montag" })).not.toBeChecked();
+    expect((await db.query("SELECT notify_new_leads, weekly_report FROM workspace_members WHERE workspace_id = $1", [workspaceId])).rows)
+      .toEqual([{ notify_new_leads: true, weekly_report: false }]);
     const forbidden = [
       `/api/recruiting/funnels/${hidden.id}/board?workspaceId=${workspaceId}`,
       `/api/recruiting/funnels/${funnel.id}/rules`,

@@ -44,12 +44,16 @@ export const mailRuleInputSchema = z.object({
   subject: headerText(160),
   body: z.string().trim().min(1).max(10000),
   senderName: headerText(80),
+  /** Antworten an einen Kundenzugang des Bereichs; null oder fehlend = Betreiber. */
+  replyToUserId: z.number().int().positive().nullable().optional(),
   enabled: z.boolean(),
 }).strict().refine(v => v.trigger === "created" ? v.stageId === null : v.stageId !== null, "Bitte eine passende Zielstufe wählen");
 export type MailRuleInput = z.infer<typeof mailRuleInputSchema>;
 export interface RecruitingMailRule extends Omit<MailRuleInput, "expectedVersion"> {
   id: number; funnelId: number; version: number; ruleKey: string;
 }
+export interface ReplyToOption { userId: number | null; email: string; label: string }
+export interface RecruitingRulesResponse { rules: RecruitingMailRule[]; replyTo: string; replyToOptions: ReplyToOption[] }
 export const MAIL_JOB_STATUSES = ["pending", "processing", "sent", "failed", "uncertain", "cancelled"] as const;
 export type MailJobStatus = typeof MAIL_JOB_STATUSES[number];
 export interface RecruitingHistoryEntry {
