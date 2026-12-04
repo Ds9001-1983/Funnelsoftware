@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import type { Team, TeamMember, ApiKey } from "@shared/schema";
+import type { Team, TeamMember } from "@shared/schema";
 import {
   User,
   Bell,
@@ -15,9 +15,6 @@ import {
   Key,
   Plus,
   Trash2,
-  Copy,
-  Check,
-  AlertTriangle,
   Sparkles,
   Database,
 } from "lucide-react";
@@ -42,6 +39,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/lib/queryClient";
 import { AiConnectionSettings } from "@/components/settings/AiConnectionSettings";
 import { DataExportSettings } from "@/components/settings/DataExportSettings";
+import { ApiKeySettings } from "@/components/settings/ApiKeySettings";
 
 function ProfileSettings() {
   const { user, refetchUser } = useAuth();
@@ -874,162 +872,6 @@ function TeamSettings() {
                 )}
               </Card>
             ))
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function ApiKeySettings() {
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const [keys, setKeys] = useState<ApiKey[]>([]);
-  const [newKeyName, setNewKeyName] = useState("");
-  const [newKeyValue, setNewKeyValue] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const isEnterprise = user?.isPro || user?.subscriptionPlan === "enterprise";
-
-  const fetchKeys = async (signal?: AbortSignal) => {
-    try {
-      const res = await fetch("/api/api-keys", { credentials: "include", signal });
-      if (res.ok) setKeys(await res.json());
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return;
-    } finally {
-      if (!signal?.aborted) setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    const ac = new AbortController();
-    fetchKeys(ac.signal);
-    return () => ac.abort();
-  }, []);
-
-  const createKey = async () => {
-    if (!newKeyName.trim()) return;
-    try {
-      const res = await fetch("/api/api-keys", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ name: newKeyName.trim() }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setNewKeyValue(data.key);
-        setNewKeyName("");
-        fetchKeys();
-        toast({ title: "API-Key erstellt" });
-      } else {
-        const data = await res.json();
-        toast({ title: "Fehler", description: data.error, variant: "destructive" });
-      }
-    } catch {}
-  };
-
-  const deleteKey = async (id: number) => {
-    try {
-      await fetch(`/api/api-keys/${id}`, { method: "DELETE", credentials: "include" });
-      fetchKeys();
-      toast({ title: "API-Key gelöscht" });
-    } catch {}
-  };
-
-  const copyKey = () => {
-    if (newKeyValue) {
-      navigator.clipboard.writeText(newKeyValue);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  if (!isEnterprise) {
-    return (
-      <Card>
-        <CardContent className="p-6 text-center">
-          <Key className="h-10 w-10 mx-auto mb-3 text-muted-foreground/50" />
-          <h3 className="font-semibold mb-1">API-Zugang</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            API-Keys sind im Enterprise-Plan verfügbar.
-          </p>
-          <Button onClick={() => window.location.href = "/settings#billing"}>
-            Plan upgraden
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* New key warning */}
-      {newKeyValue && (
-        <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="font-medium text-sm text-amber-800 dark:text-amber-200 mb-2">
-                  Speichere diesen Key — er wird nur einmal angezeigt!
-                </p>
-                <div className="flex gap-2">
-                  <Input value={newKeyValue} readOnly className="font-mono text-xs" />
-                  <Button variant="outline" size="sm" onClick={copyKey}>
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>API-Keys</CardTitle>
-          <CardDescription>Erstelle API-Keys für programmatischen Zugriff auf deine Funnels</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input
-              placeholder="Key-Name (z.B. CRM Integration)"
-              value={newKeyName}
-              onChange={(e) => setNewKeyName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && createKey()}
-            />
-            <Button onClick={createKey} disabled={!newKeyName.trim()}>
-              <Plus className="h-4 w-4 mr-1" />
-              Erstellen
-            </Button>
-          </div>
-
-          {isLoading ? (
-            <div className="text-center py-4"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></div>
-          ) : keys.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">Noch keine API-Keys erstellt.</p>
-          ) : (
-            <div className="space-y-2">
-              {keys.map((key) => (
-                <div key={key.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                  <div>
-                    <span className="text-sm font-medium">{key.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2 font-mono">{key.keyPrefix}</span>
-                    {key.lastUsedAt && (
-                      <span className="text-xs text-muted-foreground ml-2">
-                        Zuletzt: {new Date(key.lastUsedAt).toLocaleDateString("de-DE")}
-                      </span>
-                    )}
-                  </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteKey(key.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
           )}
         </CardContent>
       </Card>

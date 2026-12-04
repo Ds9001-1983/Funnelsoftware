@@ -1,4 +1,5 @@
 import { accountErasurePending, committedAccountKeys, journalDirectory, RetentionCommittedError } from "./erasure-journal";
+import { API_KEY_NAME_MAX, API_KEYS_PER_USER } from "@shared/api-key-scope";
 import { registerRetentionRoutes } from "./retention-routes";
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
@@ -2032,7 +2033,7 @@ export async function registerRoutes(
   });
 
   // Create API key
-  app.post("/api/api-keys", isAuthenticated, async (req, res) => {
+  app.post("/api/api-keys", isAuthenticated, requireVerifiedEmail, async (req, res) => {
     try {
       const userId = getUserId(req);
       if (!userId) return res.status(401).json({ error: "Nicht autorisiert" });
@@ -2044,15 +2045,19 @@ export async function registerRoutes(
         return res.status(403).json({ error: "API-Zugang erfordert einen Enterprise-Plan." });
       }
 
-      const { name } = req.body;
-      if (!name?.trim()) return res.status(400).json({ error: "Name ist erforderlich" });
+      const parsed = z.object({ name: z.string().trim().min(1).max(API_KEY_NAME_MAX) }).strict().safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: `Bitte gib einen Namen mit höchstens ${API_KEY_NAME_MAX} Zeichen an.` });
+      const { name } = parsed.data;
+      if ((await storage.getApiKeys(userId)).length >= API_KEYS_PER_USER) {
+        return res.status(409).json({ error: `Du kannst höchstens ${API_KEYS_PER_USER} API-Keys anlegen. Lösche zuerst einen alten Key.` });
+      }
 
       // Generate API key: tw_live_<random>
       const rawKey = `tw_live_${randomBytes(32).toString("hex")}`;
       const keyHash = (await import("crypto")).createHash("sha256").update(rawKey).digest("hex");
       const keyPrefix = `tw_...${rawKey.slice(-8)}`;
 
-      const apiKey = await storage.createApiKey(userId, name.trim(), keyHash, keyPrefix);
+      const apiKey = await storage.createApiKey(userId, name, keyHash, keyPrefix);
 
       // Return the raw key ONLY on creation — user must save it
       res.status(201).json({ ...apiKey, key: rawKey });

@@ -161,8 +161,17 @@ app.use("/api", (req, res, next) => {
 });
 setupAuth(app);
 
-// API-Key Auth (Enterprise): Bearer-Token als Alternative zu Session
-app.use("/api", apiKeyAuth);
+// API-Key Auth (Enterprise): Bearer-Token als Alternative zu Session, nur für
+// die freigegebenen Routen und mit eigenem Limit je Schlüssel.
+app.use("/api", apiKeyAuth, rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 600,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: (_req, res) => res.locals.apiKeyId === undefined,
+  keyGenerator: (_req, res) => `api-key:${res.locals.apiKeyId}`,
+  message: { error: "Zu viele Anfragen mit diesem API-Key. Bitte warte einige Minuten." },
+}));
 
 // CSRF Protection (Double Submit Cookie)
 const { doubleCsrfProtection, generateCsrfToken } = doubleCsrf({
