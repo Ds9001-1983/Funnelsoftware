@@ -33,6 +33,10 @@ test("Board: keyboard confirmation, shared search, column labels in list/export 
   await handle.focus();
   await page.keyboard.press("Space");
   await expect(handle).toHaveAttribute("aria-pressed", "true");
+  // dnd-kit hängt den Tastatur-Listener erst per setTimeout(0) an (KeyboardSensor.attach).
+  // Ein eigener setTimeout(0) läuft laut HTML-Spec danach. Ohne das Warten geht
+  // „Pfeil rechts“ manchmal an den Browser, der das Board scrollt statt zu verschieben.
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 0)));
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("status").filter({ hasText: "Ziel: In Prüfung." })).toHaveCount(1);
   await page.keyboard.press("Space");

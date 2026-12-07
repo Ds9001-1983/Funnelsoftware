@@ -44,6 +44,21 @@ describe("Vorlagen-Dateien", () => {
   });
 });
 
+describe("Vorlagen-Texte", () => {
+  // Die Detailseite zeigt benefit groß und description klein direkt darunter.
+  // Fangen beide gleich an, steht derselbe Satz zweimal untereinander.
+  it("Nutzen-Satz (benefit) wiederholt nicht die Beschreibung", () => {
+    const anfang = (text: string) => text.toLowerCase().split(/\s+/).slice(0, 4).join(" ");
+    const doppelt = templateMetas
+      .filter((meta) => {
+        const template = funnelTemplates.find((t) => t.slug === meta.slug);
+        return template !== undefined && anfang(meta.benefit) === anfang(template.description);
+      })
+      .map((meta) => meta.slug);
+    expect(doppelt).toEqual([]);
+  });
+});
+
 describe("funnel-templates", () => {
   describe("funnelTemplates", () => {
     it("sollte mindestens 5 Templates haben", () => {
