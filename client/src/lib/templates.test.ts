@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   funnelTemplates,
@@ -8,6 +10,39 @@ import {
   getTemplateBySlug,
 } from "./templates";
 import { templateMetas } from "@shared/template-meta";
+
+/**
+ * Liegt die öffentliche Datei (Pfad wie im Browser, z. B. /templates/heroes/x.webp) in client/public?
+ * Vitest läuft vom Projektordner aus; import.meta.url ist unter jsdom keine Datei-URL.
+ */
+const publicFileExists = (servedPath: string) =>
+  existsSync(path.join(process.cwd(), "client/public", servedPath));
+
+describe("Vorlagen-Dateien", () => {
+  it("jedes Bild unter /templates/ in einer Vorlage liegt in client/public", () => {
+    for (const template of funnelTemplates) {
+      for (const page of template.pages) {
+        for (const element of page.elements) {
+          if (element.type === "image" && element.imageUrl?.startsWith("/templates/")) {
+            expect(publicFileExists(element.imageUrl), `${template.slug}: ${element.imageUrl}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("Vorlagen mit videoAvailable haben Poster und Hover-Video in beiden Formaten", () => {
+    for (const meta of templateMetas.filter((m) => m.videoAvailable)) {
+      for (const file of [
+        `/templates/portrait/${meta.slug}.webp`,
+        `/templates/videos/${meta.slug}.webm`,
+        `/templates/videos/${meta.slug}.mp4`,
+      ]) {
+        expect(publicFileExists(file), file).toBe(true);
+      }
+    }
+  });
+});
 
 describe("funnel-templates", () => {
   describe("funnelTemplates", () => {

@@ -18,6 +18,11 @@ export interface ChangelogEntry {
 
 export const changelog: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-07",
+    title: "Neue Vorlagen für Kaminofen und Terrassendach",
+    text: "Zwei Anfrage-Funnels für Ofenbauer und Terrassendach-Betriebe: mit den Fragen, die vor dem Rückruf zählen (zum Beispiel Schornstein, Raumgröße oder Breite der Terrasse), PLZ-Prüfung für dein Einzugsgebiet und dokumentiertem Rückrufwunsch.",
+  },
+  {
     date: "2026-12-04",
     title: "Terminbuchung übernimmt Name und E-Mail",
     text: "Steht dein Calendly- oder Cal.com-Kalender hinter dem Kontaktformular, füllt er Name und E-Mail auf Wunsch automatisch aus. UTM-Parameter der Funnel-Adresse landen mit in der Buchung.",

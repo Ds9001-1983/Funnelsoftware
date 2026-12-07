@@ -973,6 +973,249 @@ export const defaultTemplates: ClientTemplate[] = [
     },
   },
   {
+    id: "template-kaminofen-anfrage",
+    slug: "kaminofen-anfrage",
+    name: "Kaminofen-Anfrage",
+    description: "Anfragen für Ofen- und Kaminbauer: Ofenart, Schornstein, Raumgröße, PLZ und Rückrufwunsch in 60 Sekunden",
+    category: "leads",
+    thumbnail: "/templates/portrait/kaminofen-anfrage.webp",
+    pages: [
+      {
+        id: "page-1",
+        type: "welcome",
+        title: "Ihr neuer Kaminofen vom Fachbetrieb aus Ihrer Region",
+        subtitle: "In 60 Sekunden anfragen, wir melden uns innerhalb eines Werktags bei Ihnen",
+        elements: [
+          { id: "el-hero", type: "image", imageUrl: "/templates/heroes/kaminofen-anfrage.webp", imageAlt: "Schwarzer Kaminofen mit brennendem Feuer im Wohnzimmer" },
+          { id: "el-1", type: "list", listStyle: "check", listItems: [
+            { id: "li-1", text: "Beratung zu Ofen, Aufstellort und Schornstein" },
+            { id: "li-2", text: "Lieferung, Aufbau und Anschluss aus einer Hand" },
+            { id: "li-3", text: "Abstimmung mit dem Schornsteinfeger bis zur Abnahme" },
+          ]},
+        ],
+        buttonText: "Anfrage starten",
+        backgroundColor: "#FFF7ED",
+      },
+      {
+        id: "page-2",
+        type: "question",
+        title: "Was planen Sie?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Vorhaben", options: [
+            "Neuer Kaminofen",
+            "Pelletofen",
+            "Kamin oder Heizkamin",
+            "Alten Ofen ersetzen",
+            "Ich bin noch unsicher"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-3",
+        type: "question",
+        title: "Gibt es schon einen Schornstein?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Schornstein", options: [
+            "Ja, ein Schornstein ist vorhanden",
+            "Nein, wir brauchen einen",
+            "Weiß ich nicht"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-4",
+        type: "question",
+        title: "Wie groß ist der Raum, den der Ofen heizen soll?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Raumgröße", options: [
+            "Bis 30 m²",
+            "30 bis 60 m²",
+            "Mehr als 60 m²",
+            "Weiß ich nicht genau"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-5",
+        type: "question",
+        title: "Wo soll der Ofen stehen?",
+        subtitle: "Damit wir prüfen können, ob wir in Ihrer Region tätig sind",
+        elements: [
+          { id: "el-1", type: "input", label: "PLZ des Objekts", placeholder: "Postleitzahl", required: true, validation: { type: "postalCode" } },
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-6",
+        type: "question",
+        title: "Wann soll der Ofen brennen?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Zeitraum", options: [
+            "So schnell wie möglich",
+            "Vor der nächsten Heizsaison",
+            "Ich informiere mich erst"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-7",
+        type: "contact",
+        title: "Wie erreichen wir Sie am besten?",
+        subtitle: "Wir rufen Sie innerhalb eines Werktags zurück und vereinbaren einen Beratungstermin",
+        elements: [
+          { id: "el-1", type: "input", label: "Ihr Name", placeholder: "Vor- und Nachname", required: true, mapToLeadField: "name" },
+          { id: "el-2", type: "input", label: "Telefonnummer", placeholder: "Für den Rückruf", required: true, mapToLeadField: "phone", validation: { type: "phone" } },
+          { id: "el-3", type: "input", label: "E-Mail", placeholder: "Für die Bestätigung", required: true, mapToLeadField: "email", validation: { type: "email" } },
+          { id: "el-4", type: "textarea", label: "Kurze Beschreibung (optional)", placeholder: "Zum Beispiel Wunschmodell oder Besonderheiten am Aufstellort", mapToLeadField: "message" },
+          { id: "el-5", type: "checkbox", label: "Ich bitte um einen Rückruf unter der angegebenen Telefonnummer zu meiner Anfrage.", required: true },
+        ],
+        buttonText: "Anfrage absenden",
+      },
+      {
+        id: "page-8",
+        type: "thankyou",
+        title: "Vielen Dank, Ihre Anfrage ist bei uns!",
+        subtitle: "Wir melden uns innerhalb eines Werktags telefonisch bei Ihnen.",
+        elements: [
+          { id: "el-1", type: "text", content: "Eine Bestätigung haben wir Ihnen per E-Mail geschickt. Fotos vom Aufstellort und vom Schornstein helfen uns bei der Planung: Antworten Sie einfach auf diese E-Mail." },
+        ],
+        showConfetti: true,
+      },
+    ],
+    theme: {
+      primaryColor: "#C2410C",
+      backgroundColor: "#ffffff",
+      textColor: "#1a1a1a",
+      fontFamily: "Inter",
+    },
+  },
+  {
+    id: "template-terrassendach-anfrage",
+    slug: "terrassendach-anfrage",
+    name: "Terrassendach-Anfrage",
+    description: "Anfragen für Terrassendächer und Wintergärten: Dachart, Breite, PLZ, Eigentum und Rückrufwunsch in 60 Sekunden",
+    category: "leads",
+    thumbnail: "/templates/portrait/terrassendach-anfrage.webp",
+    pages: [
+      {
+        id: "page-1",
+        type: "welcome",
+        title: "Ihr Terrassendach nach Maß vom Fachbetrieb",
+        subtitle: "In 60 Sekunden anfragen, wir melden uns innerhalb eines Werktags bei Ihnen",
+        elements: [
+          { id: "el-hero", type: "image", imageUrl: "/templates/heroes/terrassendach-anfrage.webp", imageAlt: "Terrassendach aus Aluminium und Glas über einer Terrasse mit Esstisch" },
+          { id: "el-1", type: "list", listStyle: "check", listItems: [
+            { id: "li-1", text: "Aufmaß und Beratung bei Ihnen vor Ort" },
+            { id: "li-2", text: "Planung und Montage aus einer Hand" },
+            { id: "li-3", text: "Verbindliches Angebot nach dem Aufmaß" },
+          ]},
+        ],
+        buttonText: "Anfrage starten",
+        backgroundColor: "#F0FDFA",
+      },
+      {
+        id: "page-2",
+        type: "question",
+        title: "Was möchten Sie überdachen lassen?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Vorhaben", options: [
+            "Terrassendach mit Glas",
+            "Terrassendach mit Stegplatten",
+            "Lamellendach",
+            "Wintergarten oder Glashaus",
+            "Ich bin noch unsicher"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-3",
+        type: "question",
+        title: "Wie breit ist Ihre Terrasse ungefähr?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Breite", options: [
+            "Bis 4 Meter",
+            "4 bis 6 Meter",
+            "Mehr als 6 Meter",
+            "Weiß ich noch nicht"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-4",
+        type: "question",
+        title: "Wo soll das Dach montiert werden?",
+        subtitle: "Damit wir prüfen können, ob wir in Ihrer Region tätig sind",
+        elements: [
+          { id: "el-1", type: "input", label: "PLZ des Objekts", placeholder: "Postleitzahl", required: true, validation: { type: "postalCode" } },
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-5",
+        type: "question",
+        title: "Wann soll es losgehen?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Zeitraum", options: [
+            "So schnell wie möglich",
+            "In 1 bis 3 Monaten",
+            "In 3 bis 6 Monaten",
+            "Ich informiere mich erst"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-6",
+        type: "question",
+        title: "Gehört Ihnen die Immobilie?",
+        elements: [
+          { id: "el-1", type: "radio", label: "Eigentum", options: [
+            "Ja, ein Haus",
+            "Ja, eine Eigentumswohnung",
+            "Nein, ich bin Mieter"
+          ]},
+        ],
+        buttonText: "Weiter",
+      },
+      {
+        id: "page-7",
+        type: "contact",
+        title: "Wie erreichen wir Sie am besten?",
+        subtitle: "Wir rufen Sie innerhalb eines Werktags zurück und vereinbaren einen Termin zum Aufmaß",
+        elements: [
+          { id: "el-1", type: "input", label: "Ihr Name", placeholder: "Vor- und Nachname", required: true, mapToLeadField: "name" },
+          { id: "el-2", type: "input", label: "Telefonnummer", placeholder: "Für den Rückruf", required: true, mapToLeadField: "phone", validation: { type: "phone" } },
+          { id: "el-3", type: "input", label: "E-Mail", placeholder: "Für die Bestätigung", required: true, mapToLeadField: "email", validation: { type: "email" } },
+          { id: "el-4", type: "textarea", label: "Kurze Beschreibung (optional)", placeholder: "Zum Beispiel Maße, Wunschfarbe oder Besonderheiten", mapToLeadField: "message" },
+          { id: "el-5", type: "checkbox", label: "Ich bitte um einen Rückruf unter der angegebenen Telefonnummer zu meiner Anfrage.", required: true },
+        ],
+        buttonText: "Anfrage absenden",
+      },
+      {
+        id: "page-8",
+        type: "thankyou",
+        title: "Vielen Dank, Ihre Anfrage ist bei uns!",
+        subtitle: "Wir melden uns innerhalb eines Werktags telefonisch bei Ihnen.",
+        elements: [
+          { id: "el-1", type: "text", content: "Eine Bestätigung haben wir Ihnen per E-Mail geschickt. Fotos von Terrasse und Hauswand helfen uns bei der Planung: Antworten Sie einfach auf diese E-Mail." },
+        ],
+        showConfetti: true,
+      },
+    ],
+    theme: {
+      primaryColor: "#0F766E",
+      backgroundColor: "#ffffff",
+      textColor: "#1a1a1a",
+      fontFamily: "Inter",
+    },
+  },
+  {
     id: "template-onboarding",
     slug: "agentur-onboarding",
     name: "Agentur Onboarding",
