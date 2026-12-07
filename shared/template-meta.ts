@@ -519,7 +519,7 @@ export const templateMetas: TemplateMeta[] = [
     slug: "handwerk-anfrage",
     name: "Handwerk-Anfrage",
     category: "leads",
-    benefit: "Kundenanfragen für Handwerksbetriebe: Leistung, PLZ im Einzugsgebiet und Rückrufwunsch in 60 Sekunden.",
+    benefit: "Anfragen nur aus dem eigenen Einzugsgebiet, mit allen Eckdaten und dokumentiertem Rückrufwunsch.",
     metaTitle: "Funnel-Vorlage: Kundenanfragen für Handwerker",
     metaDescription:
       "Anfrage-Funnel für Handwerksbetriebe: Leistung wählen, PLZ im Einzugsgebiet prüfen, Rückruf anfordern. Mobil und mit EU-Hosting. Live ansehen.",
@@ -568,7 +568,7 @@ export const templateMetas: TemplateMeta[] = [
     slug: "kaminofen-anfrage",
     name: "Kaminofen-Anfrage",
     category: "leads",
-    benefit: "Anfragen für Ofen- und Kaminbauer: Ofenart, Schornstein, Raumgröße, PLZ und Rückrufwunsch in 60 Sekunden.",
+    benefit: "Vor dem Rückruf ist klar, welcher Ofen geplant ist und ob es schon einen Schornstein gibt.",
     metaTitle: "Funnel-Vorlage: Anfragen für Ofen- und Kaminbauer",
     metaDescription:
       "Anfrage-Funnel für Ofenbauer: Ofenart, Schornstein und Raumgröße abfragen, PLZ im Einzugsgebiet prüfen, Rückruf anfordern. Mobil, mit EU-Hosting.",
@@ -617,7 +617,7 @@ export const templateMetas: TemplateMeta[] = [
     slug: "terrassendach-anfrage",
     name: "Terrassendach-Anfrage",
     category: "leads",
-    benefit: "Anfragen für Terrassendächer und Wintergärten: Dachart, Breite, PLZ, Eigentum und Rückrufwunsch in 60 Sekunden.",
+    benefit: "Dachart, ungefähre Breite und Eigentum sind schon vor dem Termin zum Aufmaß bekannt.",
     metaTitle: "Funnel-Vorlage: Anfragen für Terrassendächer",
     metaDescription:
       "Anfrage-Funnel für Terrassendächer und Wintergärten: Dachart und Breite abfragen, PLZ im Einzugsgebiet prüfen, Rückruf anfordern. Mobil, mit EU-Hosting.",
