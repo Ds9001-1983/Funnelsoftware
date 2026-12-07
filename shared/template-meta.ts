@@ -562,7 +562,105 @@ export const templateMetas: TemplateMeta[] = [
         a: "Ja, im Pro-Plan: Unter Leads → Board & E-Mails aktivierst du eine Eingangsbestätigung, dafür gibt es eine Textvorlage per Sie. Antworten darauf gehen an dich oder, wenn eine Agentur für dich arbeitet, direkt an deinen Betrieb.",
       },
     ],
-    relatedSlugs: ["termin-buchen", "immobilien-bewertung", "handwerk-recruiting"],
+    relatedSlugs: ["kaminofen-anfrage", "terrassendach-anfrage", "termin-buchen"],
+  },
+  {
+    slug: "kaminofen-anfrage",
+    name: "Kaminofen-Anfrage",
+    category: "leads",
+    benefit: "Anfragen für Ofen- und Kaminbauer: Ofenart, Schornstein, Raumgröße, PLZ und Rückrufwunsch in 60 Sekunden.",
+    metaTitle: "Funnel-Vorlage: Anfragen für Ofen- und Kaminbauer",
+    metaDescription:
+      "Anfrage-Funnel für Ofenbauer: Ofenart, Schornstein und Raumgröße abfragen, PLZ im Einzugsgebiet prüfen, Rückruf anfordern. Mobil, mit EU-Hosting.",
+    videoAvailable: true,
+    h1: "Funnel-Vorlage: Kundenanfragen für Ofen- und Kaminbauer",
+    longDescription: [
+      "Der Funnel fragt in fünf kurzen Schritten ab, was du für den Rückruf brauchst: welcher Ofen gewünscht ist, ob es einen Schornstein gibt, wie groß der Raum ist, wo das Objekt liegt und wann der Ofen brennen soll. Erst danach kommen Name, Telefonnummer und E-Mail, dazu ein Häkchen für den Rückrufwunsch. Wortlaut und Zeitpunkt dieses Wunsches speichert Trichterwerk mit der Anfrage.",
+      "Die Frage nach dem Schornstein trennt schnelle Aufträge von Projekten, für die erst ein Schornstein gebaut werden muss. Die Raumgröße gibt dir einen ersten Anhaltspunkt für die Heizleistung. Die Postleitzahl wird gegen dein Einzugsgebiet geprüft: Anfragen von außerhalb bekommen einen freundlichen Hinweis und kommen nicht an.",
+      "Neue Anfragen landen sofort per Mail bei dir, mit allen Antworten. Im Pro-Plan bekommen Interessenten eine Eingangsbestätigung. Bittest du darin um Fotos vom Aufstellort und vom Schornstein, kommen sie als Antwort direkt in dein Postfach, noch bevor du zurückrufst.",
+    ],
+    useCases: [
+      {
+        title: "Anzeigen vor der Heizsaison",
+        text: "Die Anzeige auf Facebook oder Instagram verlinkt direkt auf den Funnel. Die Fragen sortieren reine Preisvergleiche aus, die PLZ-Prüfung hält das Budget in deiner Region.",
+      },
+      {
+        title: "Austausch alter Öfen",
+        text: "Wer einen alten Ofen ersetzen möchte, wählt das gleich zu Beginn. Im Board siehst du Austauschprojekte auf einen Blick und rufst gezielt zurück.",
+      },
+      {
+        title: "QR-Code in der Ausstellung",
+        text: "Besucher deiner Ausstellung scannen den Code und fragen in einer Minute an, auch wenn gerade niemand Zeit für ein Gespräch hat.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Was kostet der Anfrage-Funnel für Ofenbauer?",
+        a: "Im dauerhaft kostenlosen Free-Plan ist er kostenlos nutzbar: ein veröffentlichter Funnel, 100 sichtbare Leads pro Monat, alle Editor-Features. Für unbegrenzte Anfragen, eigene Domain und Kundenbereiche kostet Pro 49 EUR pro Monat inkl. MwSt. — 14 Tage testbar ohne Kreditkarte.",
+      },
+      {
+        q: "Kann ich die Fragen an mein Sortiment anpassen?",
+        a: "Ja. Jede Frage, jede Antwort und das Bild änderst du im Editor. Bietest du zum Beispiel keine Pelletöfen an, löschst du die Option. Ein Foto aus deiner Ausstellung als Startbild wirkt meist besser als jedes Beispielbild.",
+      },
+      {
+        q: "Wie stelle ich das Einzugsgebiet ein?",
+        a: "Im Editor beim PLZ-Feld unter Validierung: PLZ-Anfänge wie 42 oder Bereiche wie 40210-40629, durch Komma getrennt. Ein Testfeld zeigt dir sofort, ob eine PLZ drin liegt. Ohne Eintrag ist jede PLZ erlaubt.",
+      },
+      {
+        q: "Darf ich Interessenten aus dem Funnel anrufen?",
+        a: "Wer über den Funnel ausdrücklich um einen Rückruf zu seiner Anfrage bittet, erwartet deinen Anruf. Das Häkchen speichert Trichterwerk mit Wortlaut und Zeitpunkt in der Anfrage. Für Werbeanrufe zu anderen Themen brauchst du eine gesonderte Einwilligung.",
+      },
+    ],
+    relatedSlugs: ["handwerk-anfrage", "terrassendach-anfrage", "termin-buchen"],
+  },
+  {
+    slug: "terrassendach-anfrage",
+    name: "Terrassendach-Anfrage",
+    category: "leads",
+    benefit: "Anfragen für Terrassendächer und Wintergärten: Dachart, Breite, PLZ, Eigentum und Rückrufwunsch in 60 Sekunden.",
+    metaTitle: "Funnel-Vorlage: Anfragen für Terrassendächer",
+    metaDescription:
+      "Anfrage-Funnel für Terrassendächer und Wintergärten: Dachart und Breite abfragen, PLZ im Einzugsgebiet prüfen, Rückruf anfordern. Mobil, mit EU-Hosting.",
+    videoAvailable: true,
+    h1: "Funnel-Vorlage: Kundenanfragen für Terrassendächer und Wintergärten",
+    longDescription: [
+      "Der Funnel klärt vor dem ersten Anruf, was für das Aufmaß zählt: Glas, Stegplatten, Lamellendach oder Wintergarten, die ungefähre Breite der Terrasse, der Ort, der Zeitraum und ob die Immobilie der anfragenden Person gehört. Erst am Ende kommen Name, Telefonnummer und E-Mail, dazu ein Häkchen für den Rückrufwunsch.",
+      "Die Eigentumsfrage unterscheidet Haus und Eigentumswohnung. Bei einer Eigentumswohnung braucht ein Terrassendach in der Regel einen Beschluss der Eigentümergemeinschaft, das sprichst du im Rückruf direkt an. Die Postleitzahl wird gegen dein Einzugsgebiet geprüft, Anfragen von außerhalb kommen gar nicht erst an.",
+      "Neue Anfragen landen sofort per Mail bei dir, mit allen Antworten. Im Pro-Plan bekommen Interessenten eine Eingangsbestätigung. Fotos von Terrasse und Hauswand schicken sie als Antwort darauf, so kennst du die Lage schon vor dem Aufmaß.",
+    ],
+    useCases: [
+      {
+        title: "Anzeigen zum Saisonstart",
+        text: "Die Anzeige auf Facebook oder Instagram verlinkt direkt auf den Funnel. Dachart und Breite sortieren die Anfragen vor, die PLZ-Prüfung hält das Budget in deiner Region.",
+      },
+      {
+        title: "Mehrere Produkte in einem Funnel",
+        text: "Glasdach, Lamellendach oder Wintergarten: Die erste Frage zeigt dir, was gefragt ist. Im Board siehst du auf einen Blick, wer was angefragt hat.",
+      },
+      {
+        title: "QR-Code an Ausstellung und Messestand",
+        text: "Ein Code am Musterdach oder am Messestand führt in den Funnel. Wer gerade keine Zeit hat, fragt später in einer Minute an.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Was kostet der Anfrage-Funnel für Terrassendächer?",
+        a: "Im dauerhaft kostenlosen Free-Plan ist er kostenlos nutzbar: ein veröffentlichter Funnel, 100 sichtbare Leads pro Monat, alle Editor-Features. Für unbegrenzte Anfragen, eigene Domain und Kundenbereiche kostet Pro 49 EUR pro Monat inkl. MwSt. — 14 Tage testbar ohne Kreditkarte.",
+      },
+      {
+        q: "Kann ich die Fragen an mein Sortiment anpassen?",
+        a: "Ja. Jede Frage, jede Antwort und das Bild änderst du im Editor. Baust du zum Beispiel keine Wintergärten, löschst du die Option. Ein Foto eines eigenen Projekts als Startbild wirkt meist besser als jedes Beispielbild.",
+      },
+      {
+        q: "Wie stelle ich das Einzugsgebiet ein?",
+        a: "Im Editor beim PLZ-Feld unter Validierung: PLZ-Anfänge wie 42 oder Bereiche wie 40210-40629, durch Komma getrennt. Ein Testfeld zeigt dir sofort, ob eine PLZ drin liegt. Ohne Eintrag ist jede PLZ erlaubt.",
+      },
+      {
+        q: "Darf ich Interessenten aus dem Funnel anrufen?",
+        a: "Wer über den Funnel ausdrücklich um einen Rückruf zu seiner Anfrage bittet, erwartet deinen Anruf. Das Häkchen speichert Trichterwerk mit Wortlaut und Zeitpunkt in der Anfrage. Für Werbeanrufe zu anderen Themen brauchst du eine gesonderte Einwilligung.",
+      },
+    ],
+    relatedSlugs: ["handwerk-anfrage", "kaminofen-anfrage", "immobilien-bewertung"],
   },
   {
     slug: "agentur-onboarding",
