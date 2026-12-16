@@ -135,6 +135,19 @@ export const audiencePages = [
 ] as const satisfies readonly (SeoStaticPage & { label: string })[];
 
 /**
+ * Hinweis auf das Done-for-you-Angebot der Agentur hinter Trichterwerk: Wer den
+ * Funnel nicht selbst bauen will, findet hier das Anfrage-System von SUPERBRAND.
+ * Eine Quelle für die Seiten (DoneForYouHint) und das Crawler-HTML (seo-html.ts).
+ * Steht auf /funnel-builder und auf Zielgruppen-Seiten mit `doneForYou: true`.
+ */
+export const doneForYouHint = {
+  title: "Lieber machen lassen?",
+  text: "Du willst den Funnel nicht selbst bauen? SUPERBRAND, die Agentur hinter Trichterwerk, richtet für Handwerk und lokale Betriebe den Anfrage-Funnel ein, schaltet die Anzeigen auf Facebook und Instagram und betreut beides laufend.",
+  linkLabel: "Anfrage-System von SUPERBRAND",
+  url: "https://superbrand.marketing/leistungen/anfrage-system",
+} as const;
+
+/**
  * Statische Pfade der Sitemap OHNE die SEO-Registry-Seiten (die kommen aus
  * shared/seo-content.ts:seoStaticPages dazu). Bewusst ohne /login und /register:
  * Auth-Seiten sind Thin Content und werden serverseitig auf noindex gesetzt.

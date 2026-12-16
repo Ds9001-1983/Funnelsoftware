@@ -16,7 +16,7 @@ import { comparisonReviewDate, comparisonScope } from "./comparison-evidence";
  */
 
 import type { AudiencePageContent, ComparisonPageContent, ComparisonPricePlan } from "./seo-content";
-import type { SeoFaq } from "./seo-links";
+import { doneForYouHint, type SeoFaq } from "./seo-links";
 import type { TemplateMeta } from "./template-meta";
 
 /** Minimales HTML-Escaping (shared — bewusst ohne Server-Import). */
@@ -93,12 +93,19 @@ export function renderComparisonHtml(c: ComparisonPageContent): string {
   ].join("\n");
 }
 
+/** Hinweis „Lieber machen lassen?“, gleicher Text und Link wie DoneForYouHint auf der Seite. */
+export function renderDoneForYouHintHtml(): string {
+  const h = doneForYouHint;
+  return `<h2>${esc(h.title)}</h2><p>${esc(h.text)} <a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.linkLabel)}</a></p>`;
+}
+
 export function renderAudienceHtml(c: AudiencePageContent): string {
   return [
     `<h1>${esc(c.h1)}</h1>`,
     ...c.intro.map((p) => `<p>${esc(p)}</p>`),
     ...c.painPoints.map((p) => `<h2>${esc(p.title)}</h2><p>${esc(p.text)}</p>`),
     ...c.industries.map((i) => `<h3>${esc(i.title)}</h3><p>${esc(i.text)}</p>`),
+    ...(c.doneForYou ? [renderDoneForYouHintHtml()] : []),
     `<h2>Häufige Fragen</h2>`,
     faqsHtml(c.faqs),
   ].join("\n");
