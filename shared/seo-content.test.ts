@@ -193,3 +193,28 @@ describe("Perspective-Preisübersicht", () => {
     expect(typeform?.bodyHtml).not.toContain("Was kosten die Tarife?");
   });
 });
+
+describe("Hinweis „Lieber machen lassen?“ (Anfrage-System von SUPERBRAND)", () => {
+  // Wer „funnel erstellen lassen“ sucht, soll auf trichterwerk.de einen Weg zum
+  // Done-for-you-Angebot finden, aber nur auf Seiten, wo es um Kundenanfragen geht.
+  const ziel = 'href="https://superbrand.marketing/leistungen/anfrage-system"';
+  const mitHinweis = ["/funnel-builder", "/lead-funnel", "/photovoltaik-funnel"];
+
+  it("steht im Crawler-HTML der Pillar-Seite und der Ratgeber zu Kundenanfragen", () => {
+    for (const path of mitHinweis) {
+      const page = seoStaticPages.find((p) => p.path === path);
+      expect(page?.bodyHtml, path).toContain("Lieber machen lassen?");
+      expect(page?.bodyHtml, path).toContain(ziel);
+    }
+  });
+
+  it("fehlt auf den übrigen Zielgruppen-Seiten (Recruiting, Quiz, Immobilien)", () => {
+    const ohneHinweis = audiencePages.map((p) => p.path).filter((path) => !mitHinweis.includes(path));
+    expect(ohneHinweis.length).toBeGreaterThan(0);
+    for (const path of ohneHinweis) {
+      const page = seoStaticPages.find((p) => p.path === path);
+      expect(page?.bodyHtml, path).toBeTruthy();
+      expect(page?.bodyHtml, path).not.toContain(ziel);
+    }
+  });
+});

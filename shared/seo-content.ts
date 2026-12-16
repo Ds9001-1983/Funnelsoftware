@@ -29,6 +29,7 @@ import { recruitingCapabilities, recruitingFaqs } from "./recruiting-content";
 import {
   renderAudienceHtml,
   renderComparisonHtml,
+  renderDoneForYouHintHtml,
   renderSimplePageHtml,
 } from "./seo-html";
 
@@ -320,6 +321,9 @@ export interface AudiencePageContent {
   templateShowcase: string[];
   steps: { title: string; text: string }[];
   faqs: SeoFaq[];
+  /** Hinweis „Lieber machen lassen?“ auf das Anfrage-System von SUPERBRAND zeigen
+   *  (nur Seiten, auf denen es um Kundenanfragen geht, siehe seo-links.doneForYouHint). */
+  doneForYou?: boolean;
 }
 
 export const audiencePagesContent: Record<string, AudiencePageContent> = {
@@ -401,6 +405,7 @@ export const audiencePagesContent: Record<string, AudiencePageContent> = {
 
   "lead-funnel": {
     slug: "lead-funnel",
+    doneForYou: true,
     badge: "Für Dienstleister, Coaches & Agenturen",
     h1: "Lead-Funnel: aus Besuchern qualifizierte Anfragen machen",
     intro: [
@@ -475,6 +480,7 @@ export const audiencePagesContent: Record<string, AudiencePageContent> = {
   },
   "photovoltaik-funnel": {
     slug: "photovoltaik-funnel",
+    doneForYou: true,
     badge: "Für Solarteure, Energieberater & Elektro",
     h1: "Photovoltaik-Funnel: Solar-Leads selbst gewinnen statt einkaufen",
     intro: [
@@ -896,7 +902,7 @@ export const seoStaticPages: SeoStaticPage[] = [
   {
     ...funnelBuilderPage,
     jsonLd: { "@context": "https://schema.org", ...faqPageJsonLd(funnelBuilderFaqs) },
-    bodyHtml: renderSimplePageHtml(funnelBuilderPage.metaTitle, [], funnelBuilderFaqs),
+    bodyHtml: `${renderSimplePageHtml(funnelBuilderPage.metaTitle, [], funnelBuilderFaqs)}\n${renderDoneForYouHintHtml()}`,
   },
   vergleichIndexPage,
   {

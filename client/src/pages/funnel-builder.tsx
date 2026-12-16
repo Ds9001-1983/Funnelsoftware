@@ -26,6 +26,7 @@ import {
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingCta } from "@/components/marketing/MarketingCta";
+import { DoneForYouHint } from "@/components/marketing/DoneForYouHint";
 // Bewusst NUR das leichte seo-links-Modul — die große Content-Registry
 // (shared/seo-content.ts) bleibt dem Vergleichsseiten-Chunk vorbehalten.
 import { comparisonLinks, funnelBuilderPage, faqPageJsonLd } from "@shared/seo-links";
@@ -257,6 +258,8 @@ export default function FunnelBuilder() {
           </div>
         </div>
       </section>
+
+      <DoneForYouHint />
 
       {/* Vergleichs-Links */}
       <section className="py-20 px-4">

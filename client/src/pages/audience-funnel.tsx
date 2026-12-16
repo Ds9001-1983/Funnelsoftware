@@ -14,6 +14,7 @@ import { ArrowRight, Check, Play, Target } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingCta } from "@/components/marketing/MarketingCta";
+import { DoneForYouHint } from "@/components/marketing/DoneForYouHint";
 import {
   getAudiencePage,
   audienceJsonLd,
@@ -207,6 +208,8 @@ function AudienceContent({
           </div>
         </div>
       </section>
+
+      {c.doneForYou && <DoneForYouHint />}
 
       {/* FAQ */}
       <section className="py-20 px-4 bg-muted/30 border-y">
