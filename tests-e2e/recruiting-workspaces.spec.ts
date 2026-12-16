@@ -100,6 +100,11 @@ test("Bewerberprozess mit Mailregeln und getrenntem Kundenzugang", async ({ page
     await clientPage.mouse.down();
     await clientPage.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 15 });
     await clientPage.mouse.up();
+    // dnd-kit verschluckt nach dem Loslassen 50 ms lang jeden Klick im Dokument (der
+    // PointerSensor entfernt seinen Klick-Blocker erst per setTimeout(…, 50)). Ein eigener
+    // setTimeout(50) läuft laut HTML-Spec danach. Ohne das Warten kam der Klick auf
+    // „Status verbindlich ändern“ manchmal nie bei React an, und der Dialog blieb offen.
+    await clientPage.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)));
     await clientPage.getByRole("button", { name: "Status verbindlich ändern" }).click();
     await expect(clientPage.getByLabel("Status für Ada Bewerbung")).toHaveValue("contacted");
     await clientPage.getByLabel("Status für Ada Bewerbung").selectOption("lost");
